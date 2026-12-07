@@ -33,7 +33,10 @@ if not (Players and Workspace and RunService and LocalPlayer) then
     return
 end
 
+local WDOG = {Folder = "DW/Watchdog", Signal = "DW/Watchdog/signal.txt", Status = "DW/Watchdog/status.txt", Settings = "DW/Watchdog/settings.json", State = "DW/Watchdog/state.txt", Resume = "DW/Watchdog/resume.txt", Link = "DW/Watchdog/PrivateServer.txt", ResumeMaxAge = 300, StatusEvery = 10, StatusAt = 0, CheckEvery = 2, CheckAt = 0, Count = 0, Synced = nil, LostSent = false, LostSince = nil, LostFor = 15, FreezeSent = false, LoadedAt = os.clock(), FreezeGrace = 60, Limit = 20, BarnabyAt = nil, BarnabyAfter = 90, BarnabyFreeze = 60, StateLabel = nil, Countdown = nil, CountFrom = 3}
+
 local WATCH = {Size = 800, Index = 0, Count = 0, At = {}, Text = {}, Address = {}, Value = {}, File = "DW/FreezeDump.txt", FrameOffset = 0x10, ClockOffset = 0x28, CheckEvery = 0.25, CheckAt = 0, Stall = 1.5, Frame = nil, FrameAt = 0, Frozen = false, Dumps = 0, MaxDumps = 5}
+WATCH.Guard = {File = "DW/TeleportGuard.txt", MaxLog = 20000, Model = nil, Vtable = nil, Chains = {}, MaxChains = 8, Next = 0, Span = 0x1000, Depth = 0x400, Step = 0x80, ScanFrame = nil, Ready = false, Settle = 5, SettleAt = nil, Misses = 0, MissFrame = nil, MissLimit = 3, Tripped = false}
 
 function WATCH.note(text, address, value)
     local i = WATCH.Index % WATCH.Size + 1
@@ -251,6 +254,34 @@ local SETTINGS = {
     farmAvoidAura = 2.5,
     farmStartupTime = 15,
     farmDeathDelay = 5,
+    farmLeaveAfterDeath = true,
+    farmWalkGardenview = true,
+    farmWalkLabs = false,
+    farmLobbyTeleport = true,
+    farmDandyBuy = true,
+    farmDandyMood = "3rd (mad)",
+    farmDandyKeepSlot = true,
+    farmDandyNoBuy = false,
+    farmGoLabs = false,
+    farmLabsFloor = 75,
+    farmDyleOnly = false,
+    farmItemHunter = false,
+    betaFeatures = false,
+    watchdogEnabled = false,
+    watchdogRejoinOnEnd = true,
+    watchdogRejoinDelay = 5,
+    watchdogDisconnect = true,
+    watchdogPromptFails = 8,
+    watchdogFreezeRestart = true,
+    watchdogFreezeSeconds = 20,
+    watchdogFreezeMoved = false,
+    watchdogStuckRestart = true,
+    watchdogStuckMinutes = 10,
+    watchdogMatchaRestart = true,
+    watchdogAutoRun = true,
+    watchdogAutoFarm = true,
+    watchdogHaiku = true,
+    watchdogHaikuEffort = "Low",
     farmSkipResearched = true,
     farmSpeedMultiplier = 1.32,
     farmTreadmillRun = true,
@@ -259,6 +290,7 @@ local SETTINGS = {
     farmFlasks = true,
     farmAstroPillows = true,
     farmJailbreak = true,
+    farmRewire = true,
     farmDessaDodge = true,
     farmDiodaDodge = true,
     farmUseSpared = true,
@@ -268,11 +300,12 @@ local SETTINGS = {
     farmMachineOrder = "Box,Treadmill,Circle,Barnaby",
     farmMachinePreference = true,
     farmMachinePreferenceOrder = "Barnaby,Circle,Box,Treadmill",
-    farmMemoryPosition = false,
+    farmMemoryPosition = true,
     farmForceElevatorTeleport = false,
-    farmTurnBody = false,
-    farmFakeWalk = false,
-    farmHookPrompts = false,
+    antiIdle = true,
+    farmTurnBody = true,
+    farmFakeWalk = true,
+    farmHookPrompts = true,
     resumeAutoFarm = false,
     resumeAutoFarmAt = 0,
     showPlayerStamina = true,
@@ -288,10 +321,11 @@ local SETTINGS = {
     skillCheckAim = 15,
     skillCheckLead = 35,
     treadmillTapRate = 24,
-    alwaysGolden = false,
-    betterBarnaby = false,
+    alwaysGolden = true,
+    betterBarnaby = true,
     infiniteStamina = false,
-    autoRemap = false,
+    autoRemap = true,
+    autoRemapForced = false,
     debugLog = false,
     traceLoading = false,
     autoBarnaby = true,
@@ -500,10 +534,11 @@ local GOLDEN = {PressDelay = 1.25, Ready = false, CircleReady = false, TreadRead
 GOLDEN.Offsets = {Tag = 0, Nups = 6, ValueTag = 12, StringTag = 6, FunctionTag = 8, NumberTag = 3, ProtoTag = 15, StringLength = 20, StringText = 24, Upvalues = 0x20, Upvalue = 0x90, Proto = 0x18, Code = 0x28, CodeSize = 0xA8, Constants = 0x20, ConstantCount = 0xAC, Children = 0x48, ChildCount = 0xA0, TweenList = 0xE0, TweenTime = 0xB8, TweenElapsed = 0x124, TweenTarget = 0xE0}
 GOLDEN.Offsets.Encoding = {Proto = 0, Code = 0, Constants = 0, Children = 0}
 GOLDEN.Counts = {Invoke = 8, Circle = 16, Treadmill = 12}
-GOLDEN.Aim = {Gold = nil, WasStart = false, Armed = false, At = 0}
+GOLDEN.Aim = {Gold = nil, WasStart = false, Armed = false, At = 0, Scale = false, Sweep = false, CutAim = nil, FixedTween = nil}
+GOLDEN.Pixels = {Stale = false, Bad = 0, Good = 0, Limit = 3, Gap = 0.1}
 GOLDEN.TreadWait = 0
 GOLDEN.TreadPause = 0.8
-GOLDEN.Engine = {Primitive = 0x178, PrimitivePosition = 0xD4, Body = 0x140, BodyLink = 0x68, BodyPosition = 0x98, BodyRotation = 0x74, MoveCheckA = 0x1C8, MoveCheckB = 0x39C, MoveA = 0x134, MoveB = 0x36C, LabelText = 0xA30, RenderSwitch = 0x1D8, RenderCheck = 0x220, EngineGlobal = 0x8896798, EngineVtable = 0x70AFAD8, EngineHolder = 0xBE8, EngineColor = 0x264, Camera = 0xC0, ValueField = 0xA0, GuiPosition = 0xF4, GuiVisible = 0x595, GuiState = 0x560, PartTransparency = 0x118, PartShape = 0x1A0, PromptDistance = 0x110, PromptHold = 0x108, FocusMap = 0x278}
+GOLDEN.Engine = {Primitive = 0x178, PrimitivePosition = 0xD4, Body = 0x140, BodyLink = 0x68, BodyPosition = 0x98, BodyRotation = 0x74, MoveCheckA = 0x1C8, MoveCheckB = 0x39C, MoveA = 0x134, MoveB = 0x36C, LabelText = 0xA30, RenderSwitch = 0x1D8, RenderCheck = 0x220, EngineGlobal = 0x8896798, EngineVtable = 0x70AFAD8, EngineHolder = 0xBE8, EngineColor = 0x264, Camera = 0xC0, ValueField = 0xA0, GuiPosition = 0xF4, GuiScale = 0x2A8, GuiScaleSize = 0x2C8, GuiVisible = 0x595, GuiState = 0x560, PartTransparency = 0x118, PartShape = 0x1A0, PromptDistance = 0x110, PromptHold = 0x108, FocusMap = 0x278, IdleInput = 0x12A0}
 for key, value in pairs(GOLDEN.Engine) do GOLDEN.Offsets[key] = value end
 GOLDEN.Status = {Rows = {}, At = 0, Every = 2}
 GOLDEN.Status.Colors = {Waiting = Color3.fromRGB(175, 225, 180), Working = Color3.fromRGB(80, 200, 110), Remapped = Color3.fromRGB(45, 200, 235), Partly = Color3.fromRGB(204, 170, 62), Broken = Color3.fromRGB(230, 80, 80)}
@@ -638,9 +673,11 @@ local ABILITY = {
         TwistedDessa = 136725604298212,
         TwistedDioda = 79649518967241,
         DyleMonster = 124663838417904,
+        GlistenMonster = 134527174295505,
     },
     METERS = {
         DyleMonster = {Bar = "DyleBarPercent", Every = 0.2, Hold = 1},
+        GlistenMonster = {Gui = {"HumanoidRootPart", "RageGUI", "MaxFrame", "CurrentFrame"}, Done = "GlistenActivated", Plain = true, Calm = 50, Every = 0.2, Hold = 1},
     },
     METER_COLORS = {
         {0, 255, 182, 193}, {20, 255, 160, 170}, {40, 255, 130, 140}, {60, 255, 100, 110},
@@ -795,6 +832,7 @@ local FARM = {
         BodyVelocityOffset = 0xC,
         BodyRotationOffset = 0x74,
         BodySpinOffset = 0xB0,
+        PartWritesAlways = true,
         PathDrift = 3,
         PathDriftSteps = 2,
         Stat = {Frames = 0, Time = 0, Capped = 0, Fallback = 0, Steered = 0, Wrote = 0},
@@ -803,6 +841,8 @@ local FARM = {
         StoreScanEvery = 0.5,
         LandGap = 1,
         LandOff = 2,
+        LandPause = 10,
+        LandStrikeMax = 3,
         PathKeep = 0.3,
         MovedByGame = 12,
         MovedByGameMax = 1500,
@@ -826,6 +866,10 @@ local FARM = {
         PushLimit = 3,
         PushRest = 6,
         FallCatch = 4,
+        SnapBack = 12,
+        SinkMax = 2,
+        HideSink = 0.5,
+        SinkLevel = 1.5,
         FallDrop = 0.5,
         FallGiveUp = 1,
         FallPause = 5,
@@ -929,6 +973,7 @@ local FARM = {
         PanicGraceUntil = 0,
         ExitProbe = 1.5,
         CoverRetryEvery = 2,
+        CoverRetryMax = 3,
         CoverSettleChecks = 2,
         CoverSettleEvery = 1,
         CoverWatchEvery = 3,
@@ -969,7 +1014,7 @@ local FARM = {
         TOL = 6,
         AIM_MAX = 2.5,
         SACRIFICE_TOUCH = 5,
-        WANT_ITEMS = { Bandage = "farmHealItems", HealthKit = "farmHealItems", JumperCable = "farmExtractionItems" },
+        WANT_ITEMS = { Bandage = "farmHealItems", HealthKit = "farmHealItems", ExtraHeart = "farmHealItems", JumperCable = "farmExtractionItems" },
         SpecialMaxed = {"HalloweenCollectionMaxed", "ChristmasCollectionMaxed", "EasterCollectionMaxed"},
         SpecialMaxedEvery = 2,
         SpecialHold = 0.6,
@@ -987,6 +1032,8 @@ local FARM = {
         DoorHold = 1,
         HEAL_ORDER = { "HealthKit", "Bandage" },
         HEAL_AT = 1,
+        HEALTHKIT_MIN_MAX = 2,
+        PREFER_FOR = 30,
         KEEP_ITEMS = { extraheart = true, bandage = true, healthkit = true, jumpercable = true, valve = true, tape = true, instructions = true, extractionspeedcandy = true, bonbon = true, stopwatch = true, skillcheckcandy = true },
         MACHINE_ORDER = { "Instructions", "ExtractionSpeedCandy", "BonBon", "Stopwatch", "SkillCheckCandy" },
         STAMINA_ITEMS = { pop = true, popbottle = true },
@@ -1117,6 +1164,7 @@ local FARM = {
         TIMEOUT = 5,
         RESET_WAIT = 7,
         ENTER_TIMEOUT = 10,
+        INSIDE_TIMEOUT = 60,
         CLICK_HOLD = 0.32,
         POLL = 1,
         VK = { W = 0x57, A = 0x41, S = 0x53, D = 0x44, ESC = 0x1B, R = 0x52, ENTER = 0x0D },
@@ -1127,20 +1175,51 @@ local FARM = {
         sprintStage = 0,
         sprintAt = 0,
         sprintNextAt = 0,
-        RING = { "Hub", "NE", "Right", "SE", "Center", "SW", "Left", "NW" },
-        GATES = { "Right", "Left", "Center" },
-        GATE_OF = { Right = "RightGate", Left = "LeftGate", Center = "CenterGate" },
-        NODES = {
-            Hub = Vector3.new(14.6, 23.5, -44.2),
-            NE = Vector3.new(53.9, 23.5, -57.7),
-            Right = Vector3.new(71.3, 23.5, -91.2),
-            SE = Vector3.new(56.1, 23.5, -131.5),
-            Center = Vector3.new(16.5, 23.5, -149.3),
-            SW = Vector3.new(-27.3, 23.5, -131.9),
-            Left = Vector3.new(-43.1, 23.5, -88.9),
-            NW = Vector3.new(-24.6, 23.5, -57.0),
+        ROUTES = {
+            Gardenview = {
+                Start = "Hub",
+                Wait = "Hub",
+                Ring = {"Hub", "NE", "Right", "SE", "Center", "SW", "Left", "NW"},
+                Gates = {"Right", "Left", "Center"},
+                GateOf = {Right = "RightGate", Left = "LeftGate", Center = "CenterGate"},
+                Nodes = {
+                    Hub = Vector3.new(14.6, 23.5, -44.2),
+                    NE = Vector3.new(53.9, 23.5, -57.7),
+                    Right = Vector3.new(71.3, 23.5, -91.2),
+                    SE = Vector3.new(56.1, 23.5, -131.5),
+                    Center = Vector3.new(16.5, 23.5, -149.3),
+                    SW = Vector3.new(-27.3, 23.5, -131.9),
+                    Left = Vector3.new(-43.1, 23.5, -88.9),
+                    NW = Vector3.new(-24.6, 23.5, -57.0),
+                },
+            },
+            Labs = {
+                Start = "Hall",
+                Wait = "Fork",
+                Links = {{"Hall", "Corner"}, {"Corner", "Bend"}, {"Bend", "Door"}, {"Door", "Stairs"}, {"Stairs", "Fork"}, {"Fork", "North"}, {"Fork", "East"}, {"Fork", "South"}},
+                Gates = {"North", "East", "South"},
+                GateOf = {North = "North", East = "East", South = "South"},
+                Labs = true,
+                GateCache = {},
+                Spawns = {
+                    North = Vector3.new(181.3, -0.6, 40.3),
+                    East = Vector3.new(229.9, -0.6, 7.7),
+                    South = Vector3.new(186.3, -0.6, -28.9),
+                },
+                Nodes = {
+                    Hall = Vector3.new(12.7, 21.2, 56.1),
+                    Corner = Vector3.new(70.5, 21.2, 56.2),
+                    Bend = Vector3.new(71.5, 21.2, 66.9),
+                    Door = Vector3.new(102.3, 21.1, 63.3),
+                    Stairs = Vector3.new(99.5, -0.6, 4.9),
+                    Fork = Vector3.new(182.9, -0.6, 4.7),
+                    North = Vector3.new(182.9, -0.6, 4.7),
+                    East = Vector3.new(182.9, -0.6, 4.7),
+                    South = Vector3.new(182.9, -0.6, 4.7),
+                },
+            },
         },
-        edges = nil,
+        route = nil,
         phase = "idle",
         atNode = "Hub",
         target = nil,
@@ -1253,14 +1332,18 @@ TOON.RULES = {
     Blott = {offMachine = true, perFloor = true, tapes = true},
     Teagan = {perFloor = true, tapes = true, hurt = true},
     Bassie = {perFloor = true, presses = 2, instant = true},
+    Soulvester = {solo = true, unguarded = true, minHealth = 2},
+    Squirm = {channel = true},
 }
 TOON.RULES.Blot = TOON.RULES.Blott
 
-TOON.UNSUPPORTED = {Shelly = true, Sprout = true, Goob = true, Glisten = true, Cosmo = true, Scraps = true, Brusha = true, Squirm = true, Ginger = true}
+TOON.UNSUPPORTED = {Shelly = true, Sprout = true, Goob = true, Glisten = true, Cosmo = true, Scraps = true, Brusha = true, Ginger = true}
+
+TOON.CHANNEL = {MaxFill = 0.6, Start = 1.5, Timeout = 6, Retry = 10, Drift = 4, SkipKinds = {Treadmill = true, Barnaby = true}}
 
 local HYBRID = {Sprint = nil, SprintAt = 0, SprintEvery = 1, SprintSeq = 0, Busy = {}, Timeout = 10, CheckEvery = 60, CheckAt = 0, Checked = false, Checking = false}
 
-local REPORT = {FILE = "DW/session.json", STALE = 1800, BEAT = 15, POLL = 1, WAIT_MAX = 45, queue = {}, queuedAt = 0, COLOR = 3907299, DEATH_COLOR = 16724787, LIMIT_COLOR = 15844367, EMOJI ={Ichor = "<:Ichor:1537419766216794202>", Research = "<:Research:1537425747042639962>", Items = "<:Items:1537454153415008316>", Twisteds = "<:Twisteds:1537144148908314675>", Character = "<:Character:1537200090370805840>", Mastery = "<:Mastery:1537206041085747331>"}, nextAt = 0, beatAt = 0}
+local REPORT = {FILE = "DW/session.json", STALE = 1800, BEAT = 15, POLL = 1, WAIT_MAX = 45, queue = {}, queuedAt = 0, COLOR = 3907299, DEATH_COLOR = 16724787, LIMIT_COLOR = 15844367, EMOJI ={Ichor = "<:Ichor:1537419766216794202>", Research = "<:Research:1537425747042639962>", Items = "<:Items:1537454153415008316>", Twisteds = "<:Twisteds:1575567051588771890>", Character = "<:Character:1573051516099502301>", Ambrosia = "<:Ambrosia:1573011400639516732>", Mastery = "<:Mastery:1537206041085747331>"}, nextAt = 0, beatAt = 0}
 
 local RENDER = {Offset = 0x190, CheckOffset = 0x1D8, Applied = false, Wanted = false, NextAt = 0}
 RENDER.Clear = {Global = 0x8656E40, VisualEngine = 0x6D6CD48, Holder = 0xBC0, Color = 0x1AC, Saved = nil}
@@ -1347,7 +1430,7 @@ function UI.find(key, resolve)
         UI.FoundFrame[key] = UI.Frame
         return Found
     end
-    if Found and Found.Parent then
+    if Found and (not FARM.instanceLive or FARM.instanceLive({Node = Found}, "Node")) and Found.Parent then
         UI.FoundFrame[key] = UI.Frame
         UI.FoundHold[key] = {Node = Found, Until = now + 0.25}
         return Found
@@ -1402,7 +1485,7 @@ function UI.map()
     UI.MapFrame = UI.Frame
     local now = tick()
     local Map = UI.MapNow
-    if Map and now < UI.MapAt and Map.Parent then return Map end
+    if Map and now < UI.MapAt and (not FARM.instanceLive or FARM.instanceLive(UI, "MapNow")) and Map.Parent then return Map end
     local room = Workspace:FindFirstChild("CurrentRoom")
     UI.MapNow = room and room:GetChildren()[1]
     UI.MapAt = now + 0.5
@@ -1704,7 +1787,7 @@ function HYBRID.ability()
     local char = HYBRID.character()
     local root = char and char:FindFirstChild("HumanoidRootPart")
     if not root then return false end
-    return HYBRID.invoke("AbilityEvent", char, root.CFrame, false, nil)
+    return HYBRID.invoke("AbilityEvent", char, root.CFrame, nil, nil)
 end
 
 function HYBRID.vote(name)
@@ -1902,6 +1985,19 @@ local function loadConfig()
 end
 
 loadConfig()
+if not SETTINGS.autoRemapForced then
+    SETTINGS.autoRemap = true
+    SETTINGS.autoRemapForced = true
+end
+if not SETTINGS.watchdogFreezeMoved then
+    if SETTINGS.watchdogFreezeSeconds == 60 then SETTINGS.watchdogFreezeSeconds = 20 end
+    SETTINGS.watchdogFreezeMoved = true
+end
+
+if _G.BetaFeatures == true and not SETTINGS.betaFeatures then
+    SETTINGS.betaFeatures = true
+    saveConfig()
+end
 
 local function syncConfigSnapshot()
     local changed = false
@@ -2461,15 +2557,91 @@ function GOLDEN.unaim()
     if value and value > 0 and value < GOLDEN.Sweep then memory_write("double", slot, GOLDEN.Sweep) end
 end
 
+function GOLDEN.scale(gui, field)
+    local address = gui and tonumber(gui.Address)
+    local offset = GOLDEN.Offsets[field]
+    if not (address and offset) then return nil end
+
+    return memory_read("float", address + offset)
+end
+
+function GOLDEN.barScales(parts)
+    local marker = GOLDEN.scale(parts.marker, "GuiScale")
+    local goldLeft = GOLDEN.scale(parts.gold, "GuiScale")
+    local goldWidth = GOLDEN.scale(parts.gold, "GuiScaleSize")
+    if not (marker and goldLeft and goldWidth) then return nil end
+    if marker < -0.05 or marker > 1.05 or goldLeft < -0.05 or goldLeft > 1 or goldWidth < 0.005 or goldWidth > 0.6 then return nil end
+
+    return marker, goldLeft, goldWidth
+end
+
 function GOLDEN.aim(parts, now)
     local Aim = GOLDEN.Aim
-    if not GOLDEN.BarTime then return end
-    local offset = GOLDEN.Offsets.GuiPosition
-    local function rect(gui)
-        local address = gui and tonumber(gui.Address)
-        if not address then return nil end
-        return memory_read("float", address + offset), memory_read("float", address + offset + 8)
+    local marker, goldLeft, goldWidth = GOLDEN.barScales(parts)
+    Aim.Scale = marker ~= nil
+    if not marker then return GOLDEN.aimPixels(parts, now) end
+    local atStart = math.abs(marker) < 0.002
+    if atStart and not Aim.WasStart then Aim.CutAim, Aim.Sweep = rollAimFraction(), false end
+    local moved = Aim.Gold ~= nil and math.abs(goldLeft - Aim.Gold) > 0.001
+    if Aim.Armed and (not atStart or now - Aim.At > 1.6) then
+        Aim.Sweep = not atStart
+        GOLDEN.unaim()
+    elseif GOLDEN.BarTime and atStart and Aim.Gold and (moved or not (Aim.Armed or Aim.WasStart)) then
+        local fraction = math.clamp(goldLeft + Aim.CutAim * goldWidth, 0.05, 0.98)
+        memory_write("double", GOLDEN.BarTime, GOLDEN.Sweep * fraction)
+        Aim.Armed, Aim.At = true, now
     end
+
+    Aim.Gold, Aim.WasStart = goldLeft, atStart
+end
+
+function GOLDEN.fixScale(parts)
+    local Aim = GOLDEN.Aim
+    local marker, goldLeft, goldWidth = GOLDEN.barScales(parts)
+    if not marker or marker < 0.002 then return false end
+    local tween, elapsed, duration = GOLDEN.tweenFor(tonumber(parts.marker.Address))
+    if not tween or tween == Aim.FixedTween then return false end
+    if math.abs(marker - elapsed / duration) > 0.1 then return false end
+    Aim.FixedTween = tween
+    local target = GOLDEN.Sweep * (goldLeft + (Aim.CutAim or rollAimFraction()) * goldWidth)
+    if math.abs(duration - target) < 0.02 then return false end
+    memory_write("float", tween + GOLDEN.Offsets.TweenTime, math.max(target, elapsed + 0.001))
+    FARM.debugNote(string.format("golden bar backup: sweep %.2f s -> %.2f s (marker %.3f, gold %.3f + %.3f, %.2f s in)", duration, target, marker, goldLeft, goldWidth, elapsed))
+
+    return true
+end
+
+function GOLDEN.rect(gui)
+    local address = gui and tonumber(gui.Address)
+    if not address then return nil end
+    local offset = GOLDEN.Offsets.GuiPosition
+
+    return memory_read("float", address + offset), memory_read("float", address + offset + 8)
+end
+
+function GOLDEN.pixelsStale(parts)
+    local P = GOLDEN.Pixels
+    local marker = GOLDEN.barScales(parts)
+    if not marker then return false end
+    local left, width = GOLDEN.rect(parts.frame)
+    local markerLeft, markerWidth = GOLDEN.rect(parts.marker)
+    local good = left and width and markerLeft and markerWidth and width >= 50 and math.abs((markerLeft + markerWidth / 2 - left) / width - marker) <= P.Gap
+    if good then P.Good, P.Bad = P.Good + 1, 0 else P.Bad, P.Good = P.Bad + 1, 0 end
+    if not P.Stale and P.Bad >= P.Limit then
+        P.Stale = true
+        FARM.debugNote(string.format("golden bar: screen positions stopped matching the bar (marker scale %.3f), using the scale backup", marker))
+    elseif P.Stale and P.Good >= P.Limit then
+        P.Stale = false
+        FARM.debugNote("golden bar: screen positions match the bar again, back to the normal aim")
+    end
+
+    return P.Stale
+end
+
+function GOLDEN.aimPixels(parts, now)
+    local Aim = GOLDEN.Aim
+    if not GOLDEN.BarTime then return end
+    local rect = GOLDEN.rect
     local left, width = rect(parts.frame)
     local markerLeft, markerWidth = rect(parts.marker)
     local goldLeft, goldWidth = rect(parts.gold)
@@ -2928,6 +3100,21 @@ function GOLDEN.promptSamples(light)
     return List
 end
 
+function GOLDEN.idleClock()
+    local engine = RENDER.engine()
+    local clock = engine and memory_read("double", engine + WATCH.ClockOffset)
+    if type(clock) ~= "number" or clock ~= clock or clock <= 0 or clock > 1e7 then return nil end
+    return clock
+end
+
+function GOLDEN.idleFits(address, offset, clock)
+    local I = FARM.IDLE
+    local value = memory_read("double", address + offset)
+    if type(value) ~= "number" or value ~= value or value > clock + I.Slack or value < clock - I.Window then return false end
+    local near, far = memory_read("double", address + offset + 0x10), memory_read("double", address + offset + 0x38)
+    return type(near) == "number" and near == far and near > 0 and near < clock
+end
+
 function GOLDEN.instanceChecks(light)
     local O = GOLDEN.Offsets
     local Checks = {}
@@ -3077,6 +3264,13 @@ function GOLDEN.instanceChecks(light)
             end
         end
     end
+    local player = LocalPlayer and tonumber(tostring(LocalPlayer.Address))
+    if player then
+        Checks.IdleInput = function(offset)
+            local clock = GOLDEN.idleClock()
+            return clock ~= nil and GOLDEN.idleFits(player, offset, clock)
+        end
+    end
     return Checks
 end
 
@@ -3113,7 +3307,10 @@ function GOLDEN.mapGui()
     local old = GOLDEN.Offsets.GuiPosition
     local found, reason = GOLDEN.mapKeys({{"GuiPosition", 0x40, 0x400, 4}}, 0)
     if not found then return found, reason end
-    return GOLDEN.mapKeys({{"GuiVisible"}, {"GuiState"}}, GOLDEN.Offsets.GuiPosition - old)
+    local O, shift = GOLDEN.Offsets, GOLDEN.Offsets.GuiPosition - old
+    O.GuiScale, O.GuiScaleSize = O.GuiScale + shift, O.GuiScaleSize + shift
+
+    return GOLDEN.mapKeys({{"GuiVisible"}, {"GuiState"}}, shift)
 end
 
 function GOLDEN.mapParts()
@@ -3126,6 +3323,11 @@ end
 
 function GOLDEN.mapFocus()
     return GOLDEN.mapKeys({{"FocusMap", 0x200, 0x380, 8}}, GOLDEN.Map.Shift or 0)
+end
+
+function GOLDEN.mapIdle()
+    local I = FARM.IDLE
+    return GOLDEN.mapKeys({{"IdleInput", I.ScanFrom, I.ScanTo, 8}}, 0)
 end
 
 GOLDEN.Theo = {Url = "https://offsets.imtheo.lol/offsets.json", Keys = {
@@ -3230,6 +3432,7 @@ GOLDEN.EngineMaps = {
     {Name = "parts", Map = GOLDEN.mapParts},
     {Name = "prompts", Map = GOLDEN.mapPrompts},
     {Name = "typing check", Map = GOLDEN.mapFocus},
+    {Name = "idle kick", Map = GOLDEN.mapIdle},
     {Name = "character body", Map = GOLDEN.mapBody},
     {Name = "walking", Map = GOLDEN.mapWalk},
     {Name = "quest text", Map = GOLDEN.mapText},
@@ -3244,6 +3447,7 @@ GOLDEN.CoreMaps = {
     {Name = "parts", Map = GOLDEN.mapParts},
     {Name = "prompts", Map = GOLDEN.mapPrompts},
     {Name = "typing check", Map = GOLDEN.mapFocus},
+    {Name = "idle kick", Map = GOLDEN.mapIdle},
     {Name = "quest text", Map = GOLDEN.mapText},
     {Name = "3D switch", Map = GOLDEN.mapRender},
     {Name = "black background", Map = GOLDEN.mapEngine},
@@ -3832,6 +4036,7 @@ GOLDEN.Core = {At = 0, Every = 15, Rebuild = 0, Building = false, Text = nil, Li
     {Name = "Parts", Keys = {"PartTransparency", "PartShape"}},
     {Name = "Prompts", Keys = {"PromptDistance", "PromptHold"}},
     {Name = "Typing check", Keys = {"FocusMap"}},
+    {Name = "Disable idle kick", Keys = {"IdleInput"}},
     {Name = "Quest text", Check = GOLDEN.textStatus},
     {Name = "Disable 3D", Check = GOLDEN.renderStatus},
 }}
@@ -4634,11 +4839,22 @@ function SWIMMER.keyText(slot)
     return GOLDEN.text(memory_read("uintptr_t", slot + 16))
 end
 
-function SWIMMER.sibling(slot, name)
-    for step = -40, 40 do
-        local candidate = slot + step * 32
-        if SWIMMER.keyText(candidate) == name then return candidate end
+function SWIMMER.siblings(slot, name, first)
+    local List = {}
+    for distance = 0, 40 do
+        for _, step in ipairs(distance == 0 and {0} or {distance, -distance}) do
+            local candidate = slot + step * 32
+            if SWIMMER.keyText(candidate) == name then
+                if first then return {candidate} end
+                table.insert(List, candidate)
+            end
+        end
     end
+    return List
+end
+
+function SWIMMER.sibling(slot, name)
+    return SWIMMER.siblings(slot, name, true)[1]
 end
 
 function SWIMMER.patch(address, kind, original, value)
@@ -4686,8 +4902,8 @@ function SWIMMER.setup()
                     local word = code + index * 4
                     local low, high = memory_read("byte", word + 2), memory_read("byte", word + 3)
                     if ((low == 0xFB and high == 0xFF) or (low == 1 and high == 0)) and memory_read("byte", word + 5) == memory_read("byte", word + 1) and memory_read("int", word + 8) == accelerationKey then
-                        SWIMMER.patch(word + 2, "byte", 0xFB, 0)
-                        SWIMMER.patch(word + 3, "byte", 0xFF, 0)
+                        SWIMMER.patch(word + 2, "byte", low, 0)
+                        SWIMMER.patch(word + 3, "byte", high, 0)
                         break
                     end
                 end
@@ -4728,7 +4944,11 @@ function SWIMMER.patchCoinReach()
 end
 
 function SWIMMER.restore()
-    GOLDEN.unpatch(SWIMMER.Patches)
+    local Safe = {}
+    for _, Patch in ipairs(SWIMMER.Patches or {}) do
+        if Patch.Kind ~= "uintptr_t" then table.insert(Safe, Patch) end
+    end
+    GOLDEN.unpatch(Safe)
     SWIMMER.Patches = {}
     SWIMMER.Ready = false
 end
@@ -4766,7 +4986,7 @@ function GOLDEN.wanted()
     local function add(List) for _, key in ipairs(List) do table.insert(Keys, key) end end
     if not GOLDEN.Map.Luau then return Keys end
     if SETTINGS.alwaysGolden and PLACE_MODE == "main" and not (GOLDEN.Ready and GOLDEN.CircleReady and GOLDEN.TreadReady) and (GOLDEN.Busy or GOLDEN.Attempts < GOLDEN.MaxAttempts) then add(GOLDEN.Keys.Golden) end
-    if SETTINGS.infiniteStamina and PLACE_MODE == "main" and not STAMINA.Ready and (STAMINA.Busy or STAMINA.Attempts < 3) then add(GOLDEN.Keys.Stamina) end
+    if SETTINGS.infiniteStamina and PLACE_MODE == "main" and not STAMINA.Ready and (STAMINA.Busy or (STAMINA.Attempts < 3 and not (FARM.active and not FARM.paused))) then add(GOLDEN.Keys.Stamina) end
     if SETTINGS.betterBarnaby and not SWIMMER.Ready and (SWIMMER.Busy or SWIMMER.Attempts < 3) and getBarnabyWorld() then add(GOLDEN.Keys.Barnaby) end
     return Keys
 end
@@ -4822,11 +5042,13 @@ function STAMINA.controllerClosures()
         table.insert(List, closure)
     end
     for _, Entry in ipairs(GOLDEN.shared("isSprinting")) do
-        local start = Entry.addr and SWIMMER.sibling(Entry.addr, "start")
-        local closure = start and STAMINA.closure(start)
-        for _, Up in ipairs(closure and STAMINA.upvalues(closure) or {}) do
-            add(Up)
-            for _, Deep in ipairs(STAMINA.upvalues(Up)) do add(Deep) end
+        local own = Entry.addr and memory_read("int", Entry.addr + GOLDEN.Offsets.ValueTag) == GOLDEN.Offsets.FunctionTag
+        for _, start in ipairs(own and SWIMMER.siblings(Entry.addr, "start") or {}) do
+            local closure = STAMINA.closure(start)
+            for _, Up in ipairs(closure and STAMINA.upvalues(closure) or {}) do
+                add(Up)
+                for _, Deep in ipairs(STAMINA.upvalues(Up)) do add(Deep) end
+            end
         end
     end
     return List
@@ -4982,6 +5204,7 @@ function STAMINA.update(now)
     end
     if STAMINA.Busy or not VantaUI.MemoryAccess() or not GOLDEN.Map.Luau then return end
     if not STAMINA.Ready then
+        if FARM.active and not FARM.paused then return end
         if now < STAMINA.NextScan or STAMINA.Attempts >= 3 or GOLDEN.Busy or SWIMMER.Busy then return end
         STAMINA.NextScan = now + 30
         STAMINA.Attempts = STAMINA.Attempts + 1
@@ -5000,7 +5223,8 @@ function STAMINA.update(now)
         local ok, valid = pcall(STAMINA.valid)
         if not (ok and valid) then STAMINA.drop() return end
     end
-    local want = not FARM.active and not STAMINA.onMachine(now)
+    local farming = FARM.active and not FARM.paused
+    local want = not farming and not STAMINA.onMachine(now)
     if want and not STAMINA.Applied then
         pcall(STAMINA.apply)
     elseif not want and STAMINA.Applied then
@@ -5161,7 +5385,15 @@ local function doAutoSkillCheck()
         pcall(GOLDEN.stretch, parts)
         return
     end
-    if golden then pcall(GOLDEN.aim, parts, now) end
+    if golden then
+        local okStale, stale = pcall(GOLDEN.pixelsStale, parts)
+        if okStale and stale then
+            pcall(GOLDEN.aim, parts, now)
+            pcall(GOLDEN.fixScale, parts)
+            return
+        end
+        pcall(GOLDEN.aimPixels, parts, now)
+    end
 
     local press = shouldPressSkillCheck(parts, golden and 0 or SETTINGS.skillCheckLead)
 
@@ -5966,20 +6198,25 @@ function ABILITY.pollDebuff(spec, now)
     local prefix = "Debuff_" .. spec.debuff .. "_"
     local pattern = "%d+:([%d%.]+):" .. spec.source
 
+    local Holders, Old = {}, spec.Holders or {}
     for _, player in ipairs(Players:GetPlayers()) do
         local key = player.UserId
         local character = player.Character
 
         if character then
+            local okAddress, address = pcall(function() return tostring(character.Address) end)
+            local Holder = okAddress and (Old[address] or {Address = tonumber(address)}) or {}
+            Holder.Model = character
+            if okAddress then Holders[address] = Holder end
             local marks = {}
             local active = nil
-            if character:GetAttribute(prefix .. "Source") == spec.source then
-                active = "active:" .. tostring(character:GetAttribute(prefix .. "EndTime"))
+            if ABILITY.characterAttr(Holder, character, prefix .. "Source") == spec.source then
+                active = "active:" .. tostring(ABILITY.characterAttr(Holder, character, prefix .. "EndTime"))
                 marks[active] = true
             end
 
             local hadPending = false
-            local pending = character:GetAttribute(prefix .. "Pending")
+            local pending = ABILITY.characterAttr(Holder, character, prefix .. "Pending")
             if type(pending) == "string" then
                 for endTime in pending:gmatch(pattern) do
                     marks["pending:" .. endTime] = true
@@ -6001,6 +6238,13 @@ function ABILITY.pollDebuff(spec, now)
     end
 
     spec.seen = current
+    spec.Holders = Holders
+end
+
+function ABILITY.characterAttr(Holder, character, name)
+    if Holder.Address then return FARM.attrRead(Holder, character, name, Holder.Address) end
+    local ok, value = pcall(function() return character:GetAttribute(name) end)
+    return ok and value or nil
 end
 
 function ABILITY.meterColor(value)
@@ -6022,8 +6266,22 @@ function ABILITY.pollMeter(entry, now)
     entry.meterAt = now + M.Every
     local T = FARM.twisted(entry.model)
     if not T then return end
-    local value = FARM.twistedAttr(T, M.Bar)
-    value = type(value) == "number" and math.clamp(math.floor(value + 0.5), 0, 100) or 0
+    local value
+    if M.Done and FARM.twistedAttr(T, M.Done) == true then
+        entry.enraged = true
+        value = 100
+    elseif M.Gui then
+        entry.enraged = false
+        local Node = entry.model
+        for _, name in ipairs(M.Gui) do
+            Node = Node and Node:FindFirstChild(name)
+        end
+        local scale = Node and GOLDEN.scale(Node, "GuiScaleSize")
+        value = type(scale) == "number" and scale == scale and math.clamp(math.floor(scale * 100 + 0.5), 0, 100) or (entry.bar or 0)
+    else
+        value = FARM.twistedAttr(T, M.Bar)
+        value = type(value) == "number" and math.clamp(math.floor(value + 0.5), 0, 100) or 0
+    end
     local last = entry.bar
     if value <= 0 then
         entry.trend = "calm"
@@ -6064,7 +6322,9 @@ function ABILITY.poll(entry, now)
     end
 
     if entry.name == ABILITY.SQUIRM_MONSTER then
-        local holding = model:GetAttribute("SquirmState") == "HOLDING" or model:GetAttribute("GrabbedPlayer") ~= nil
+        local T = FARM.twisted(model)
+        local grabbed = T and FARM.twistedAttr(T, "GrabbedPlayer")
+        local holding = T ~= nil and (FARM.twistedAttr(T, "SquirmState") == "HOLDING" or (type(grabbed) == "string" and grabbed ~= ""))
         if entry.active and not holding then
             entry.readyAt = now + entry.cooldown
         end
@@ -6127,7 +6387,8 @@ function ABILITY.poll(entry, now)
     local active = root ~= nil and root:FindFirstChild(ABILITY.WINDUP_SOUND) ~= nil
 
     if not active then
-        active = model:GetAttribute("UsingAbility") == true
+        local T = FARM.twisted(model)
+        active = T ~= nil and FARM.twistedAttr(T, "UsingAbility") == true
     end
 
     if not active then
@@ -6141,22 +6402,22 @@ function ABILITY.poll(entry, now)
         entry.readyAt = now + entry.cooldown
     end
 
-    if active and not entry.active then
-        entry.EndPosition, entry.EndAt, entry.Moved = nil, nil, false
-    elseif entry.active and not active then
-        local ok, position = pcall(function() return root.Position end)
-        entry.EndPosition, entry.EndAt, entry.Moved = ok and position or nil, now, false
-    end
-
     entry.active = active
 end
 
 function ABILITY.label(entry, now)
     if entry.meter then
         local value, trend = entry.bar or 0, entry.trend or "calm"
+        if entry.enraged then trend = "enraged" end
         if entry.textBar ~= value or entry.textTrend ~= trend then
             entry.textBar, entry.textTrend = value, trend
-            entry.text = string.format("%d%% %s", value, string.upper(trend))
+            if entry.enraged then
+                entry.text = "ENRAGED"
+            elseif entry.meter.Plain then
+                entry.text = string.format("%d%%", value)
+            else
+                entry.text = string.format("%d%% %s", value, string.upper(trend))
+            end
         end
         return entry.text
     end
@@ -6467,7 +6728,14 @@ function ABILITY.drawCard(entry, index, viewport, now)
     end
     if entry.meter and card.colorBar ~= entry.bar then
         card.colorBar = entry.bar
-        safeSet(card.timer, "Color", (entry.bar or 0) > 1 and ABILITY.meterColor(entry.bar) or white)
+        local bar, calm = entry.bar or 0, entry.meter.Calm
+        local color
+        if calm then
+            color = bar >= calm and ABILITY.meterColor((bar - calm) / (100 - calm) * 100) or white
+        else
+            color = bar > 1 and ABILITY.meterColor(bar) or white
+        end
+        safeSet(card.timer, "Color", color)
     end
 
     local x = viewport.X - P.WIDTH - P.RIGHT
@@ -6951,6 +7219,7 @@ end
 
 function FARM.MASTERY.itemMode()
     local M = FARM.MASTERY
+    if SETTINGS.farmItemHunter and PLACE_MODE == "main" then return true end
     return M.wants("PickUpItem") or M.wants("UseItem") or M.wants("BuyDandyStoreItem") or M.wants("UseItemSpecific")
 end
 
@@ -7054,7 +7323,7 @@ function FARM.MASTERY.useItems(now, character)
                 FARM.runPressItem(now, slot.index)
                 R.useAt = now + R.USE_COOLDOWN
                 M.lastUse = {index = slot.index, key = key, charges = info ~= nil and info.charges ~= nil}
-                FARM.setStatus("Mastery: using " .. slot.item)
+                FARM.setStatus((SETTINGS.farmItemHunter and "Item Hunter: using " or "Mastery: using ") .. slot.item)
                 return true
             end
         end
@@ -7071,7 +7340,7 @@ function FARM.MASTERY.itemOnMap()
         if info and info.use ~= "Collectible" then
             local prompt = model:FindFirstChild("Prompt")
             local ok, position = pcall(function() return prompt.Position end)
-            if ok and position and not R.skip[FARM.runSpotKey(position)] then return true end
+            if ok and position and not R.skip[FARM.runSpotKey(position)] and not FARM.runInBlotHand(position) then return true end
         end
     end
     return false
@@ -7958,10 +8227,14 @@ function FARM.update(now)
         if PLACE_MODE == "main" and FARM.Recover.Pending and FARM.Recover.CrumbUntil == 0 then FARM.recoverCrumbs("auto-farm armed after a Matcha crash, counting down") end
 
         FARM.recoverBeat(now)
+        FARM.recoverWatchMatcha(now)
 
         if FARM.running(now) then
             if PLACE_MODE == "lobby" and (FARM.MASTERY.running or (SETTINGS.masteryFarm and FARM.UNSAFE.enabled and not FARM.MASTERY.done)) then
                 FARM.lobbyStop()
+            elseif PLACE_MODE == "lobby" and not (SETTINGS.farmWalkGardenview or SETTINGS.farmWalkLabs) then
+                FARM.lobbyStop()
+                FARM.setStatus("No autowalk set")
             elseif PLACE_MODE == "lobby" then
                 FARM.lobbyUpdate(now)
                 FARM.debugLobby(now)
@@ -8006,25 +8279,61 @@ function FARM.cleanup()
     end
 end
 
+function FARM.lobbyRoute()
+    return FARM.LOBBY.ROUTES[SETTINGS.farmWalkLabs and "Labs" or "Gardenview"]
+end
+
 function FARM.lobbyEdges()
-    local L = FARM.LOBBY
-    if L.edges then
-        return L.edges
+    local Route = FARM.LOBBY.route or FARM.lobbyRoute()
+    if Route.Edges then
+        return Route.Edges
+    end
+
+    local links = Route.Links
+    if not links then
+        links = {}
+        for i=1,#Route.Ring do
+            links[i] = {Route.Ring[i], Route.Ring[i % #Route.Ring + 1]}
+        end
     end
 
     local edges = {}
-    for index = 1, #L.RING do
-        local a = L.RING[index]
-        local b = L.RING[(index % #L.RING) + 1]
-        local d = (L.NODES[a] - L.NODES[b]).Magnitude
+    for _, Link in ipairs(links) do
+        local a, b = Link[1], Link[2]
+        local d = (Route.Nodes[a] - Route.Nodes[b]).Magnitude
         edges[a] = edges[a] or {}
         edges[b] = edges[b] or {}
         edges[a][b] = d
         edges[b][a] = d
     end
 
-    L.edges = edges
+    Route.Edges = edges
     return edges
+end
+
+function FARM.lobbyGate(gateName)
+    local Route = FARM.LOBBY.route or FARM.lobbyRoute()
+    if not Route.Labs then
+        local folder = UI.elevators()
+        return folder and folder:FindFirstChild(gateName)
+    end
+
+    local Cached = Route.GateCache[gateName]
+    if Cached and Cached.Parent then return Cached end
+    local Area = Workspace:FindFirstChild("LabsElevatorArea")
+    local Free = Area and Area:FindFirstChild("FreeArea")
+    local node = Route.Spawns[gateName]
+    if not (Free and node) then return nil end
+    for _, Gate in ipairs(Free:GetChildren()) do
+        local Spawn = Gate.Name == "CenterGate" and Gate:FindFirstChild("spawn")
+        if Spawn and (Spawn.Position - node).Magnitude < 8 then
+            Route.GateCache[gateName] = Gate
+
+            return Gate
+        end
+    end
+
+    return nil
 end
 
 function FARM.shortest(from, to)
@@ -8071,8 +8380,7 @@ function FARM.shortest(from, to)
 end
 
 function FARM.gateLabel(gateName, which)
-    local folder = UI.elevators()
-    local gate = folder and folder:FindFirstChild(gateName)
+    local gate = FARM.lobbyGate(gateName)
     local billboard = gate and gate:FindFirstChild("billboardPart")
     local gui = billboard and billboard:FindFirstChild("billboardGui")
     local frame = gui and gui:FindFirstChild("Frame")
@@ -8098,8 +8406,7 @@ function FARM.gateCount(gateName)
 end
 
 function FARM.gateOpen(gateName)
-    local folder = UI.elevators()
-    local gate = folder and folder:FindFirstChild(gateName)
+    local gate = FARM.lobbyGate(gateName)
     local elevator = gate and gate:FindFirstChild("Elevator")
     local opened = elevator and elevator:FindFirstChild("Opened")
     return (opened and UI.bool(opened)) or false
@@ -8107,8 +8414,7 @@ end
 
 function FARM.gateInside(gateName)
     local root = UI.myPart("HumanoidRootPart")
-    local folder = UI.elevators()
-    local gate = folder and folder:FindFirstChild(gateName)
+    local gate = FARM.lobbyGate(gateName)
     local elevator = gate and gate:FindFirstChild("Elevator")
     local base = elevator and elevator:FindFirstChild("Base")
     if not (root and base) then
@@ -8120,11 +8426,11 @@ function FARM.gateInside(gateName)
 end
 
 function FARM.pickGate(from)
-    local L = FARM.LOBBY
+    local Route = FARM.LOBBY.route or FARM.lobbyRoute()
     local best, bestCost
 
-    for _, node in ipairs(L.GATES) do
-        local gateName = L.GATE_OF[node]
+    for _, node in ipairs(Route.Gates) do
+        local gateName = Route.GateOf[node]
         if FARM.gateOpen(gateName) and FARM.gateCount(gateName) == 0 then
             local _, cost = FARM.shortest(from, node)
             if not bestCost or cost < bestCost then
@@ -8181,13 +8487,14 @@ end
 
 function FARM.lobbyGoHub()
     local L = FARM.LOBBY
-    if L.atNode == "Hub" then
+    local Route = L.route or FARM.lobbyRoute()
+    if L.atNode == Route.Wait then
         L.phase = "waitHub"
         L.at = 0
         return
     end
 
-    FARM.lobbyPlan("Hub", L.atNode)
+    FARM.lobbyPlan(Route.Wait, L.atNode)
     L.phase = "walk"
 end
 
@@ -8358,6 +8665,44 @@ function FARM.lobbyRespawned(character, root)
     return ok and type(health) == "number" and health > 0
 end
 
+function FARM.lobbyTeleport(now, root)
+    local L = FARM.LOBBY
+    if not SETTINGS.farmLobbyTeleport or now < (L.TeleportAt or 0) then return false end
+    local ready = (L.phase == "reset" and L.resetStage == 1) or (L.phase == "spawnLeg" and now >= L.at) or L.phase == "walk" or L.phase == "waitHub"
+    if not ready or #Players:GetPlayers() ~= 1 then return false end
+    L.TeleportAt = now + 3
+
+    local best = FARM.pickGate(L.route.Wait)
+    local Gate = best and FARM.lobbyGate(L.route.GateOf[best])
+    local Spawn = Gate and Gate:FindFirstChild("spawn")
+    local Door = Gate and Gate:FindFirstChild("Gate")
+    if not (Spawn and Door) then return false end
+    local spawnPosition, doorPosition = Spawn.Position, Door.Position
+    local target = Vector3.new(doorPosition.X, spawnPosition.Y + 3, doorPosition.Z)
+    FARM.releaseKeys()
+    local ok = pcall(function() root.Position = target end)
+    FARM.debugNote(string.format("lobby: alone, teleport onto the %s gate %s", best, ok and "written" or "FAILED"))
+    if not ok then return false end
+    L.target, L.atNode = best, best
+    L.lastPos, L.stallFrom = nil, nil
+    L.TouchInside = spawnPosition + Vector3.new(0,3,0)
+    L.TouchAt = now + 0.4
+    L.phase = "touch"
+    FARM.setStatus("Entering " .. best)
+
+    return true
+end
+
+function FARM.lobbyTouch(now, root)
+    local L = FARM.LOBBY
+    FARM.releaseKeys()
+    if now < L.TouchAt then return end
+    local inside = L.TouchInside
+    pcall(function() root.Position = inside end)
+    L.phase = "enter"
+    L.at = now + L.ENTER_TIMEOUT
+end
+
 function FARM.lobbyUpdate(now)
     local L = FARM.LOBBY
 
@@ -8371,12 +8716,20 @@ function FARM.lobbyUpdate(now)
     local root = character and UI.myPart("HumanoidRootPart")
     local camera = Workspace.CurrentCamera
 
+    if L.route and L.route ~= FARM.lobbyRoute() then FARM.lobbyStop() end
     if L.phase == "idle" then
+        L.route = FARM.lobbyRoute()
         L.phase = "reset"
         L.resetStage = 1
-        L.atNode = "Hub"
+        L.atNode = L.route.Start
         L.lastPos = nil
         L.stallFrom = nil
+    end
+
+    if root and FARM.lobbyTeleport(now, root) then return end
+    if L.phase == "touch" then
+        if root then FARM.lobbyTouch(now, root) end
+        return
     end
 
     if L.phase == "reset" then
@@ -8396,7 +8749,7 @@ function FARM.lobbyUpdate(now)
             L.resetFrom = character and getIdentity(character)
             L.phase = "spawnLeg"
             L.at = now + L.RESET_WAIT
-            L.atNode = "Hub"
+            L.atNode = L.route.Start
             L.lastPos = nil
             FARM.setStatus("Respawning")
         end
@@ -8422,17 +8775,19 @@ function FARM.lobbyUpdate(now)
             return
         end
 
-        FARM.setStatus(L.stallFrom and FARM.status or "Moving to Hub")
-        local d = FARM.steer(root, camera, L.NODES.Hub)
+        local Route = L.route
+        local label = "Moving to " .. (Route.Labs and "the Labs" or "Hub")
+        FARM.setStatus(L.stallFrom and FARM.status or label)
+        local d = FARM.steer(root, camera, Route.Nodes[Route.Start])
         if d <= L.ARRIVE then
             FARM.releaseKeys()
-            L.atNode = "Hub"
+            L.atNode = Route.Start
             L.phase = "waitHub"
             L.at = 0
             L.lastPos = nil
             L.stallFrom = nil
         else
-            FARM.moveGuard(root, now, "Moving to Hub")
+            FARM.moveGuard(root, now, label)
         end
         return
     end
@@ -8448,6 +8803,8 @@ function FARM.lobbyUpdate(now)
         if best then
             FARM.lobbyPlan(best, L.atNode)
             L.phase = "walk"
+        elseif L.atNode ~= L.route.Wait then
+            FARM.lobbyGoHub()
         else
             FARM.setStatus("All elevators busy")
         end
@@ -8466,7 +8823,7 @@ function FARM.lobbyUpdate(now)
             FARM.setStatus(label)
         end
 
-        local d = FARM.steer(root, camera, L.NODES[nextNode])
+        local d = FARM.steer(root, camera, L.route.Nodes[nextNode])
 
         if d <= L.ARRIVE then
             FARM.releaseKeys()
@@ -8476,11 +8833,11 @@ function FARM.lobbyUpdate(now)
             L.stallFrom = nil
 
             if L.atNode == L.target then
-                if L.target == "Hub" then
+                if L.target == L.route.Wait and not L.route.GateOf[L.target] then
                     L.phase = "waitHub"
                     L.at = 0
                 else
-                    local gateName = L.GATE_OF[L.target]
+                    local gateName = L.route.GateOf[L.target]
                     if FARM.gateCount(gateName) ~= 0 or not FARM.gateOpen(gateName) then
                         FARM.lobbyNext()
                     else
@@ -8489,7 +8846,7 @@ function FARM.lobbyUpdate(now)
                         FARM.setStatus("Entering " .. L.target)
                     end
                 end
-            elseif L.target ~= "Hub" then
+            elseif L.target ~= L.route.Wait then
                 local best = FARM.pickGate(L.atNode)
                 if best and best ~= L.target then
                     FARM.lobbyPlan(best, L.atNode)
@@ -8503,16 +8860,16 @@ function FARM.lobbyUpdate(now)
     end
 
     if L.phase == "enter" then
-        local gateName = L.GATE_OF[L.target]
+        local gateName = L.route.GateOf[L.target]
         if FARM.gateInside(gateName) or FARM.gateCount(gateName) >= 1 then
             FARM.releaseKeys()
             L.phase = "inside"
+            L.insideAt = now
             FARM.setStatus("Waiting")
             return
         end
 
-        local folder = UI.elevators()
-        local gate = folder and folder:FindFirstChild(gateName)
+        local gate = FARM.lobbyGate(gateName)
         local spawnPart = gate and gate:FindFirstChild("spawn")
         if spawnPart then
             FARM.steer(root, camera, spawnPart.Position)
@@ -8528,8 +8885,17 @@ function FARM.lobbyUpdate(now)
     FARM.releaseKeys()
 
     if L.phase == "inside" then
-        local gateName = L.GATE_OF[L.target]
+        local gateName = L.route.GateOf[L.target]
         local count = FARM.gateCount(gateName)
+
+        L.insideAt = L.insideAt or now
+        if now - L.insideAt > L.INSIDE_TIMEOUT then
+            FARM.debugNote(string.format("lobby: still waiting in %s after %.0f s (players %s, time %s, open %s), entering it again", tostring(gateName), now - L.insideAt, tostring(count), tostring(FARM.gateLabel(gateName, "time")), tostring(FARM.gateOpen(gateName))))
+            L.insideAt = nil
+            FARM.lobbyStop()
+            FARM.setStatus("Elevator did not start, entering again")
+            return
+        end
 
         if count == 1 and not FARM.resumeWritten then
             local seconds = tonumber(FARM.gateLabel(gateName, "time") or "")
@@ -8560,7 +8926,7 @@ function FARM.lobbyUpdate(now)
             return
         end
         if FARM.clickStep(L.leaveClick, now, button, 1.2, 0.1, L.CLICK_HOLD) then
-            local gateName = L.GATE_OF[L.target]
+            local gateName = L.route.GateOf[L.target]
             if FARM.gateCount(gateName) == 0 or not FARM.gateInside(gateName) then
                 L.atNode = L.target
                 FARM.lobbyNext()
@@ -8747,7 +9113,7 @@ function FARM.bodyAddress(root)
     if R.BodyAt and not result then FARM.memoryStrike("memory layout check failed (" .. (found and why or tostring(address)) .. ")") end
     if (result ~= nil) ~= (R.BodyAt ~= nil) or R.BodyNoted == nil then
         R.BodyNoted = true
-        FARM.debugNote(result and "position write: memory" or "position write: property (memory layout check failed: " .. (found and why or tostring(address)) .. ")")
+        FARM.debugNote(result and (R.PartWritesAlways and "position write: memory body + part CFrame" or "position write: memory") or "position write: property (memory layout check failed: " .. (found and why or tostring(address)) .. ")")
     end
     R.BodyAt = result
     return result
@@ -8784,10 +9150,17 @@ function FARM.setRootPosition(root, position)
             missed = gap > R.LandGap and ((wanted > 2 and moved < wanted * 0.3) or standing)
         end
         if missed and R.BodyAt and now >= (R.MemoryOffUntil or 0) then
-            R.MemoryOffUntil = now + R.LandOff
+            R.LandStrikes = (R.LandStrikes or 0) + 1
             R.BodyCheckAt, R.VelocityCheckAt = 0, 0
-            FARM.debugNote(string.format("position write did not land in phase %s: wanted to move %.1f studs, moved %.1f, now %.1f from the target, normal position write for %d s", tostring(R.phase), wanted, moved, gap, R.LandOff))
-            FARM.memoryStrike(string.format("a write did not land in phase %s", tostring(R.phase)))
+            if R.LandStrikes < R.LandStrikeMax then
+                R.MemoryOffUntil = now + R.LandPause
+                R.BodyAt, R.Path = nil, nil
+                FARM.debugNote(string.format("position write did not land in phase %s: wanted to move %.1f studs, moved %.1f, now %.1f from the target, normal position write for %d s (%d/%d this floor)", tostring(R.phase), wanted, moved, gap, R.LandPause, R.LandStrikes, R.LandStrikeMax))
+            else
+                R.MemoryOffUntil = now + R.LandOff
+                FARM.debugNote(string.format("position write did not land in phase %s: wanted to move %.1f studs, moved %.1f, now %.1f from the target (%d/%d this floor)", tostring(R.phase), wanted, moved, gap, R.LandStrikes, R.LandStrikeMax))
+                FARM.memoryStrike(string.format("a write did not land in phase %s", tostring(R.phase)))
+            end
         end
         R.Land = {At = now, Real = real, Want = position, Trail = {}}
     end
@@ -8804,6 +9177,7 @@ function FARM.setRootPosition(root, position)
                 memory_write("float", address + 8, position.Z)
             end)
             if ok then
+                FARM.primitiveWrite(root, position)
                 FARM.runPathVelocity(root, position)
                 return
             end
@@ -8828,8 +9202,62 @@ function FARM.sealPosition(root, position)
     FARM.debugNote(string.format("final position %s at (%.1f, %.1f, %.1f)", ok and "written" or "write FAILED", position.X, position.Y, position.Z))
 end
 
+function FARM.rigidCharacter()
+    local Me = UI.me()
+    if not Me then return false end
+    local now = tick()
+    if Me.RigidAt and now < Me.RigidAt then return Me.Rigid ~= nil end
+    Me.RigidAt = now + 5
+    local found
+    pcall(function()
+        for _, Item in ipairs(Me.Char:GetDescendants()) do
+            if Item.ClassName == "RigidConstraint" then
+                local Holder = Item.Parent
+                found = Holder and Holder.Name or "?"
+                local Owner = Holder and Holder.Parent
+                if Owner and Owner ~= Me.Char then found = Owner.Name .. "." .. found end
+                break
+            end
+        end
+    end)
+    if found ~= Me.Rigid or Me.RigidNoted == nil then
+        Me.RigidNoted = true
+        if found then
+            FARM.debugNote(string.format("position write: memory body + part CFrame (%s is attached with a RigidConstraint, the game rebuilds the body from the parts every step)", found))
+        elseif Me.Rigid then
+            FARM.debugNote("position write: memory body only (no RigidConstraint on the character any more)")
+        end
+    end
+    Me.Rigid = found
+    return found ~= nil
+end
+
 function FARM.memoryMove()
-    return SETTINGS.farmMemoryPosition and not FARM.RUN.GalaFloor and not FARM.RUN.MemoryStrike
+    return SETTINGS.farmMemoryPosition and not FARM.RUN.MemoryStrike
+end
+
+function FARM.partWrites()
+    if FARM.RUN.PartWritesAlways then return true end
+    return FARM.RUN.GalaFloor or FARM.rigidCharacter()
+end
+
+function FARM.primitiveWrite(root, position, components)
+    if not FARM.partWrites() then return end
+    local velocity = FARM.velocityAddress(root)
+    if not velocity then return end
+    local base = velocity - 12
+    pcall(function()
+        for _, at in ipairs({base, base + 0x48}) do
+            if position then
+                memory_write("float", at, position.X)
+                memory_write("float", at + 4, position.Y)
+                memory_write("float", at + 8, position.Z)
+            end
+            if components then
+                for i = 4, 12 do memory_write("float", at - 0x24 + (i - 4) * 4, components[i]) end
+            end
+        end
+    end)
 end
 
 FARM.SOFT_STRIKES = {["body moved"] = true, ["body is not linked to this part"] = true}
@@ -8840,7 +9268,8 @@ function FARM.memoryStrike(reason)
     local cause = reason:match("%((.-)%)$")
     R.BodyAt, R.Path, R.BodyCheckAt = nil, nil, 0
     if R.SoftStrikeAt and tick() - R.SoftStrikeAt > R.SoftStrikeCool then R.SoftStrikes = 0 end
-    if cause and FARM.SOFT_STRIKES[cause] and (R.SoftStrikes or 0) < R.SoftStrikeMax then
+    local partMismatch = cause and cause:find("^body at ") and not cause:find("^body at %(0%.0, 0%.0, 0%.0%)") and FARM.partWrites()
+    if cause and (FARM.SOFT_STRIKES[cause] or partMismatch) and (R.SoftStrikes or 0) < R.SoftStrikeMax then
         R.SoftStrikeAt = tick()
         if R.phase ~= "working" and R.phase ~= "aim" then R.SoftStrikes = (R.SoftStrikes or 0) + 1 end
         R.MemoryOffUntil = math.max(R.MemoryOffUntil or 0, tick() + R.SoftStrikePause)
@@ -9018,10 +9447,12 @@ function FARM.runTurnBody(root, goal)
     local components = {CFrame.lookAt(Vector3.new(0, 0, 0), flat.Unit):GetComponents()}
     local rotation = address - R.BodyPositionOffset + R.BodyRotationOffset
     local spin = address - R.BodyPositionOffset + R.BodySpinOffset
-    return pcall(function()
+    local ok = pcall(function()
         for i = 4, 12 do memory_write("float", rotation + (i - 4) * 4, components[i]) end
         for i = 0, 2 do memory_write("float", spin + i * 4, 0) end
     end)
+    if ok then FARM.primitiveWrite(root, nil, components) end
+    return ok
 end
 
 function FARM.runMoveField(address, offset)
@@ -9154,8 +9585,9 @@ function FARM.floorNote(Room)
     local R = FARM.RUN
     if decor and not R.GalaFloor then R.SpeedTrim = math.min(R.SpeedTrim, 1) end
     R.GalaFloor = decor
-    R.MemoryStrike, R.SoftStrikes = nil, 0
-    FARM.debugNote(string.format("FLOOR %s map %s | gala floor %s (decor folder), event flag %s, mode %s, position writes %s", tostring(FARM.currentFloor()), tostring(Room and Room.Name), decor and "yes" or "no", active and "on" or "off", tostring(mode), FARM.memoryMove() and "memory" or "normal"))
+    R.MemoryStrike, R.SoftStrikes, R.LandStrikes = nil, 0, 0
+    if Room and Room.Name == "DyleMap" then FARM.dyleOnlyDone() end
+    FARM.debugNote(string.format("FLOOR %s map %s | gala floor %s (decor folder), event flag %s, mode %s, position writes %s%s", tostring(FARM.currentFloor()), tostring(Room and Room.Name), decor and "yes" or "no", active and "on" or "off", tostring(mode), FARM.memoryMove() and "memory" or "normal", SETTINGS.farmUseMappings and "" or ", PRE-MAPPED ROOMS OFF"))
 end
 
 function FARM.travelSpeed(now)
@@ -9171,22 +9603,83 @@ function FARM.travelSpeed(now)
     return speed
 end
 
+function FARM.floorLimitTwisted()
+    local now = tick()
+    local floor = FARM.currentFloor()
+    local L = FARM.LIMIT_TWISTED
+    if not L or L.Floor ~= floor then
+        L = {At = 0, Found = nil, Floor = floor, SeenAt = nil}
+        FARM.LIMIT_TWISTED = L
+    end
+    if now < L.At then return L.Found == true end
+    L.At = now + 0.5
+    local skipLethal = FARM.MASTERY.passiveDeath()
+    local Map = UI.map()
+    local Monsters = Map and Map:FindFirstChild("Monsters")
+    local seen = false
+    if Monsters then
+        for _, Monster in ipairs(Monsters:GetChildren()) do
+            local Info = MONSTER_INFO[Monster.Name]
+            local lethal = skipLethal and Info ~= nil and Info.rarity == "Lethal"
+            if not lethal and not FARM.runPassive(Monster) then
+                local T = FARM.twisted(Monster)
+                local Part = T and T.Part
+                local ok, position = pcall(function()
+                    return Part.Position
+                end)
+                if ok and position then
+                    seen = true
+                    break
+                end
+            end
+        end
+    end
+    if seen then L.SeenAt = now end
+    local found = seen or (L.Found == true and L.SeenAt ~= nil and now - L.SeenAt < 3)
+    if L.Found ~= found then
+        FARM.debugNote(string.format("floor limit on floor %s: %s", tostring(floor), found and "twisted on the floor, ending the run" or "no twisteds on the floor, farming on until one spawns or the next floor"))
+        if not found then FARM.setStatus("Floor limit reached, no twisteds here, farming on") end
+    end
+    L.Found = found
+    return found
+end
+
+FARM.DYLE_ONLY = {Floor = 0, Seen = nil}
+
+function FARM.dyleOnlyDone()
+    local D = FARM.DYLE_ONLY
+    local floor = FARM.currentFloor()
+    if floor < D.Floor then D.Seen = nil end
+    D.Floor = floor
+    local Map = UI.map()
+    if Map and Map.Name == "DyleMap" and D.Seen ~= floor then
+        D.Seen = floor
+        FARM.debugNote(string.format("Dyle's Floor on floor %s, ending the run once it is beaten", tostring(floor)))
+    end
+    return D.Seen ~= nil and floor > D.Seen
+end
+
 function FARM.floorLimitHit()
     local floor = FARM.currentFloor()
     local M = FARM.MASTERY
+    local hit = false
     if SETTINGS.masteryFarm and M.runState ~= nil then
         if (M.runState == "done" and SETTINGS.masteryEnd) or M.passiveDeath() then
-            return true
-        end
-        if M.reachFloor and floor < M.reachFloor then
+            hit = true
+        elseif M.reachFloor and floor < M.reachFloor then
             return false
         end
     end
-    if SETTINGS.unlimitedFloors then
-        return false
+    if not hit and SETTINGS.farmDyleOnly then
+        if not FARM.dyleOnlyDone() then return false end
+        hit = true
+    end
+    if not hit then
+        if SETTINGS.unlimitedFloors then return false end
+        hit = floor > 0 and floor >= SETTINGS.floorLimit
     end
 
-    return floor > 0 and floor >= SETTINGS.floorLimit
+    return hit and FARM.floorLimitTwisted()
 end
 
 function FARM.runMachines()
@@ -9287,6 +9780,283 @@ function FARM.runConnie(machine)
     return ok and value == true
 end
 
+FARM.ELEVATOR = {LabKeys = {}, LabSpots = {}, LabNear = 10, CheckAt = 0, Every = 0.5, Count = 0, List = {}, Track = {}, Wrong = {}, Map = nil, Seen = "", Real = nil, Reopened = false, InsideSince = nil, WrongAfter = 4, Box = 20}
+
+function FARM.elevatorBaseOf(Elevator)
+    for _, child in ipairs(Elevator:GetChildren()) do
+        if child.Name == "Base" and (child.ClassName == "Part" or child.ClassName == "MeshPart") then return child end
+    end
+    return Elevator:FindFirstChild("SpawnZones") or Elevator:FindFirstChild("ElevatorHitBox")
+end
+
+function FARM.elevatorInside(Elevator, root)
+    local base = Elevator and FARM.elevatorBaseOf(Elevator)
+    local ok, position = pcall(function() return base.Position end)
+    if not (ok and position and root) then return false, nil end
+    local d = root.Position - position
+    return math.abs(d.X) <= FARM.ELEVATOR.Box and math.abs(d.Z) <= FARM.ELEVATOR.Box, position
+end
+
+function FARM.inElevatorFlag()
+    local ok, flagged = pcall(function() return UI.bool(UI.myStat("InElevator")) end)
+    return ok and flagged == true
+end
+
+function FARM.elevatorIsLabs(Elevator, key)
+    local E = FARM.ELEVATOR
+    if Elevator:FindFirstChild("Otherside") or E.InMap[key] or E.LabKeys[key] then return true end
+    if #E.LabSpots == 0 then return false end
+    local base = FARM.elevatorBaseOf(Elevator)
+    local ok, position = pcall(function() return base.Position end)
+    if not (ok and position) then return false end
+    for _, spot in ipairs(E.LabSpots) do
+        if (spot - position).Magnitude <= E.LabNear then return true end
+    end
+    return false
+end
+
+function FARM.realElevator()
+    local E = FARM.ELEVATOR
+    local now = tick()
+    if now < E.CheckAt and E.Real and FARM.instanceLive(E, "Real") and E.Real.Name == E.RealName then return E.Real end
+    E.CheckAt = now + E.Every
+    local folder = UI.elevators()
+    if not folder then
+        E.Real, E.Count, E.List = nil, 0, {}
+        return nil
+    end
+    local map = UI.map()
+    local mapKey = map and tostring(map.Address) or ""
+    if E.Map ~= mapKey then
+        E.Map = mapKey
+        E.Track, E.Wrong, E.Reopened, E.InsideSince, E.MapScanAt, E.MapNames, E.LabKeys, E.LabSpots = {}, {}, false, nil, 0, {}, {}, {}
+    end
+    local List = {}
+    local Drops = UI.find("ElevatorDrops", function() return Workspace:FindFirstChild("ElevatorDrops") end)
+    local dropNames = {}
+    for _, Folder in ipairs({folder, Drops}) do
+        for _, Child in ipairs(Folder:GetChildren()) do
+            if Folder == Drops then table.insert(dropNames, Child.Name .. ":" .. Child.ClassName) end
+            if Child.ClassName == "Model" and (Child:FindFirstChild("ElevatorHitBox") or Child:FindFirstChild("Opened")) then
+                table.insert(List, Child)
+            end
+        end
+    end
+    local Free = map and map:FindFirstChild("FreeArea")
+    if Free and now >= (E.MapScanAt or 0) then
+        E.MapScanAt = now + 2
+        E.MapNames = {}
+        for _, Child in ipairs(Free:GetChildren()) do
+            if Child.ClassName == "Model" and string.find(string.lower(Child.Name), "elevator") then table.insert(E.MapNames, Child.Name) end
+        end
+    end
+    E.InMap = {}
+    E.LabKeys = E.LabKeys or {}
+    for _, name in ipairs(Free and E.MapNames or {}) do
+        local Child = Free:FindFirstChild(name)
+        if Child and not E.LabKeys[tostring(Child.Address)] then
+            E.LabKeys[tostring(Child.Address)] = true
+            local base = FARM.elevatorBaseOf(Child)
+            local ok, position = pcall(function() return base.Position end)
+            if ok and position then table.insert(E.LabSpots, position) end
+            FARM.debugNote(string.format("elevator: %s in the map counts as the Labs elevator%s", Child.Name, ok and position and string.format(" at (%.0f, %.0f, %.0f)", position.X, position.Y, position.Z) or ""))
+        end
+        if Child and Child:FindFirstChild("ElevatorHitBox") and Child:FindFirstChild("Opened") then
+            table.insert(List, Child)
+            E.InMap[tostring(Child.Address)] = true
+        end
+    end
+    local drops = table.concat(dropNames, ", ")
+    if drops ~= (E.Drops or "") then
+        E.Drops = drops
+        if drops ~= "" then FARM.debugNote("elevator drops: " .. drops) end
+    end
+    E.List, E.Count = List, #List
+    if #List <= 1 then
+        E.Real = List[1] or folder:FindFirstChild("Elevator")
+        E.RealName = E.Real and E.Real.Name
+        return E.Real
+    end
+
+    local active = UI.infoValue("FloorActive", 0.25) == true
+    local root = UI.myPart("HumanoidRootPart")
+    local flagged = FARM.inElevatorFlag()
+    local best, bestScore, why = nil, nil, nil
+    local Parts = {}
+    local Open, labsPresent = {}, false
+    for _, Elevator in ipairs(List) do
+        local key = tostring(Elevator.Address)
+        local T = E.Track[key] or {}
+        E.Track[key] = T
+        local okOpen, opened = pcall(function() return UI.bool(Elevator:FindFirstChild("Opened")) end)
+        if not okOpen then opened = nil end
+        Open[key] = opened
+        local labs = FARM.elevatorIsLabs(Elevator, key)
+        if labs then labsPresent = true end
+    end
+    for index, Elevator in ipairs(List) do
+        local key = tostring(Elevator.Address)
+        local T = E.Track[key]
+        local opened = Open[key]
+        if active and opened == false then
+            T.ShutSince = T.ShutSince or now
+            if now - T.ShutSince >= FARM.RUN.ElevatorShutHold then T.Shut = true end
+        else
+            T.ShutSince = nil
+        end
+        if T.Shut and opened == true and not T.ReopenAt then
+            T.ReopenAt = now
+            E.Reopened = true
+        end
+        local inside, position = FARM.elevatorInside(Elevator, root)
+        local score, reason = -index, "first in the folder"
+        if Elevator.Name == "Elevator" then score, reason = score + 5, "named Elevator" end
+        if flagged and inside then score, reason = score + 300, "the game counts you inside it" end
+        if T.ReopenAt then score, reason = score + 500, "it reopened this floor" end
+        if E.Wrong[key] then score, reason = score - 1000, "marked wrong" end
+        if string.find(Elevator.Name, "^Retired") and opened ~= true then score, reason = score - 5000, "retired and closed, it will not take you anywhere" end
+        local labs = FARM.elevatorIsLabs(Elevator, key)
+        if labs and not FARM.labsMap() then score, reason = score - 3000, "Labs elevator, used only when the normal one is closed" end
+        if not bestScore or score > bestScore then best, bestScore, why = Elevator, score, reason end
+        table.insert(Parts, string.format("%s%s%s%s at %s open %s%s%s", Elevator.Name, Elevator:FindFirstChild("DandyStore") and " [DandyStore]" or "", E.InMap[key] and " [map]" or "", labs and " [Labs]" or "", position and string.format("(%.0f, %.0f, %.0f)", position.X, position.Y, position.Z) or "?", tostring(opened), T.ReopenAt and " reopened" or "", E.Wrong[key] and " wrong" or ""))
+    end
+    E.Real = best
+    E.RealName = best and best.Name
+    local seen = table.concat(Parts, ", ") .. " | " .. tostring(best and best.Address)
+    if seen ~= E.Seen then
+        E.Seen = seen
+        FARM.debugNote(string.format("elevators: %d found: %s | following %s (%s)", #List, table.concat(Parts, ", "), best and best.Name or "none", why or "?"))
+    end
+    return best
+end
+
+function FARM.elevatorWrong(now, root)
+    local E = FARM.ELEVATOR
+    local Real = FARM.realElevator()
+    if not Real or UI.infoValue("FloorActive", 0.25) ~= true then
+        E.InsideSince = nil
+        return false
+    end
+    local inside, position = FARM.elevatorInside(Real, root)
+    if inside and (E.Count < 2 or FARM.inElevatorFlag()) then
+        E.InsideSince = nil
+        return false
+    end
+    if not inside then
+        E.InsideSince = nil
+        if not position or now < (E.MoveAt or 0) then return false end
+        if E.Count < 2 and not FARM.floorDone() then return false end
+        E.MoveAt = now + 1
+        FARM.debugNote(string.format("elevator: waiting outside %s at (%.1f, %.1f, %.1f), you are at (%.1f, %.1f, %.1f), moving to it", Real.Name, position.X, position.Y, position.Z, root.Position.X, root.Position.Y, root.Position.Z))
+        return FARM.runRushElevator(root, "Wrong elevator, moving to the real one")
+    end
+    E.InsideSince = E.InsideSince or now
+    if now - E.InsideSince < E.WrongAfter then return false end
+    local key = tostring(Real.Address)
+    E.Wrong[key] = true
+    E.InsideSince, E.CheckAt, E.Real = nil, 0, nil
+    FARM.debugNote(string.format("elevator: standing in %s at (%.1f, %.1f, %.1f) for %d s but the game says you are not in an elevator, switching to another one", Real.Name, position.X, position.Y, position.Z, E.WrongAfter))
+    local Next = FARM.realElevator()
+    if not Next or tostring(Next.Address) == key then return false end
+    return FARM.runRushElevator(root, "Wrong elevator, moving to the real one")
+end
+
+FARM.LABS_MAPS = {"^Lab", "^TapeFactory", "^IchorFacility", "^TheCenter"}
+
+function FARM.labsMap()
+    local map = UI.map()
+    local name = map and map.Name
+    if type(name) ~= "string" then return false end
+    for _, pattern in ipairs(FARM.LABS_MAPS) do
+        if string.find(name, pattern) then return true end
+    end
+    return false
+end
+
+function FARM.labsWanted()
+    if not SETTINGS.farmGoLabs then return false end
+    local floor = FARM.currentFloor()
+    return type(floor) == "number" and floor >= (SETTINGS.farmLabsFloor or 75)
+end
+
+function FARM.labsRun()
+    local Elevator = FARM.realElevator()
+    return Elevator ~= nil and Elevator:FindFirstChild("Otherside") ~= nil
+end
+
+function FARM.dandyMood()
+    local info = UI.info()
+    local tracker = info and info:FindFirstChild("DandyTracker")
+    local noBuy = tracker and tracker:FindFirstChild("NoBuy")
+    local ok, value = pcall(function() return UI.read(noBuy) end)
+    if not ok or type(value) ~= "number" then return nil end
+    if value <= 0 then return 1 end
+    if value == 1 then return 2 end
+    return 3
+end
+
+FARM.DANDY_MOODS = {"1st (normal)", "2nd (semi mad)", "3rd (mad)"}
+
+function FARM.dandyMoodWanted(mood)
+    if not SETTINGS.farmDandyBuy then return false end
+    local from = 3
+    for index, name in ipairs(FARM.DANDY_MOODS) do
+        if name == SETTINGS.farmDandyMood then from = index end
+    end
+    return mood >= from
+end
+
+function FARM.keepSlotOn()
+    return SETTINGS.farmDandyKeepSlot == true and PLACE_MODE == "main" and not FARM.labsMap() and not FARM.labsRun()
+end
+
+function FARM.runFreeSlots(character)
+    local free = 0
+    for _, slot in ipairs(FARM.runInventory(character)) do
+        local key = FARM.runItemKey(slot.item)
+        if key == "" or key == "none" then free = free + 1 end
+    end
+    return free
+end
+
+function FARM.dandyKeepSlot(character)
+    return FARM.keepSlotOn() and FARM.runFreeSlots(character) <= 1
+end
+
+function FARM.bagFullKept(character)
+    return FARM.keepSlotOn() and not FARM.runHasFreeSlot(character)
+end
+
+FARM.SLOT_HIT = {LethalRange = 60, Timeout = 25, Block = 30, BlockUntil = 0}
+
+function FARM.lethalNear(root, range)
+    local map = UI.map()
+    local monsters = map and map:FindFirstChild("Monsters")
+    for _, monster in ipairs(monsters and monsters:GetChildren() or {}) do
+        if FARM.runDangerous(monster) then
+            local T = FARM.twisted(monster)
+            local ok, position = pcall(function() return T.Part.Position end)
+            if ok and position and (position - root.Position).Magnitude <= range then return monster.Name end
+        end
+    end
+    return nil
+end
+
+function FARM.dandySlotHit(now, root, character)
+    local S = FARM.SLOT_HIT
+    if now < S.BlockUntil or not SETTINGS.farmHealItems or SETTINGS.farmDandyNoBuy or FARM.labsWanted() then return false end
+    if not SETTINGS.farmDandyKeepSlot or PLACE_MODE ~= "main" or FARM.labsMap() or FARM.labsRun() then return false end
+    if FARM.runHasFreeSlot(character) then return false end
+    if not (FARM.runSlotOf(character, "Bandage") or FARM.runSlotOf(character, "HealthKit")) then return false end
+    local health, maxHealth = FARM.health()
+    if not health or health < 2 or health < maxHealth then return false end
+    if TOON.guarded(character) then return false end
+    if FARM.lethalNear(root, S.LethalRange) then return false end
+    local monster = FARM.runNearestTwisted(root, true)
+    if not monster or FARM.runDangerous(monster) then return false end
+    return true
+end
+
 function FARM.elevatorReopened()
     local R = FARM.RUN
     local now = tick()
@@ -9301,8 +10071,7 @@ function FARM.elevatorReopened()
         R.ReopenNoted = false
         R.ExperimentExitNoted = false
     end
-    local folder = UI.elevators()
-    local Elevator = folder and folder:FindFirstChild("Elevator")
+    local Elevator = FARM.realElevator()
     local okOpen, opened = pcall(function() return UI.bool(Elevator:FindFirstChild("Opened")) end)
     local active = UI.infoValue("FloorActive", 0.25) == true
     local result = false
@@ -9313,6 +10082,9 @@ function FARM.elevatorReopened()
         R.ShutSince = nil
     end
     if key and okOpen and opened == true and R.ElevatorShut then
+        result = true
+    end
+    if key and FARM.ELEVATOR.Count > 1 and FARM.ELEVATOR.Reopened then
         result = true
     end
     if not result and key and UI.infoValue("Panic", 0.25) == true then result = true end
@@ -9387,13 +10159,59 @@ function FARM.runPressItem(now, slot)
         return
     end
 
+    FARM.hitWatchNow()
+
     if HYBRID.on() then
         HYBRID.item(slot)
         return
     end
 
     R.itemKey = 0x30 + slot
-    KEYS.hold(R.itemKey, R.KEY_HOLD)
+    local pressed = KEYS.hold(R.itemKey, R.KEY_HOLD)
+    FARM.keyCheckPress(now, slot, pressed)
+end
+
+FARM.KEYCHECK = {Need = 3, Wait = 1.2, Fails = 0, Slot = nil, Item = nil, At = 0, Pressed = false, Dead = false, Signalled = false}
+
+function FARM.runSlotItem(character, slot)
+    if not character then return nil end
+    for _, held in ipairs(FARM.runInventory(character)) do
+        if held.index == slot then return held.item end
+    end
+    return nil
+end
+
+function FARM.keyCheckPress(now, slot, pressed)
+    local K = FARM.KEYCHECK
+    if K.Slot then return end
+    local item = FARM.runSlotItem(FARM.RUN.PressChar, slot)
+    local key = item and FARM.runItemKey(item)
+    if key ~= FARM.runItemKey("Bandage") and key ~= FARM.runItemKey("HealthKit") then return end
+    local health, maxHealth = FARM.health()
+    if not (health and maxHealth and health > 0 and health < maxHealth) then return end
+    K.Slot, K.Item, K.At, K.Pressed = slot, item, now, pressed
+end
+
+function FARM.keyCheck(now, character)
+    local K = FARM.KEYCHECK
+    if not K.Slot or now < K.At + K.Wait then return end
+    local item = FARM.runSlotItem(character, K.Slot)
+    local slot, wanted, pressed = K.Slot, K.Item, K.Pressed
+    K.Slot = nil
+    if item ~= wanted then
+        if K.Dead then FARM.debugNote("item keys work again: " .. tostring(wanted) .. " left slot " .. slot) end
+        K.Fails, K.Dead = 0, false
+        return
+    end
+    K.Fails = K.Fails + 1
+    if K.Fails < K.Need or K.Dead then return end
+    K.Dead = true
+    local how = pressed and "the key press did not reach Roblox" or "Roblox is not focused, the key was not pressed"
+    FARM.debugNote(string.format("item keys do not work: %s stayed in slot %d after %d presses (%s), Hybrid %s", tostring(wanted), slot, K.Fails, how, HYBRID.blocked() and "is blocked after a Matcha restart" or (SETTINGS.hybridMode and "is on" or "is off in the menu")))
+    if HYBRID.blocked() and SETTINGS.hybridMode and not K.Signalled then
+        K.Signalled = true
+        WDOG.signal("restart", "item keys do not reach Roblox and Hybrid is off after a Matcha restart, restarting Roblox brings Hybrid back")
+    end
 end
 
 function FARM.runReleaseItemKey(now, force)
@@ -9488,18 +10306,21 @@ function FARM.runStoreTarget(root, character)
     local now = tick()
     if now < (R.StoreScanAt or 0) then return nil end
     R.StoreScanAt = now + R.StoreScanEvery
-    local folder = UI.elevators()
-    local elevator = folder and folder:FindFirstChild("Elevator")
+    local elevator = FARM.realElevator()
     local otherside = elevator and elevator:FindFirstChild("Otherside")
     local Stores = {}
     if UI.infoValue("DandyStoreOpen", 0.1) == true then
         local dandy = elevator and elevator:FindFirstChild("DandyStore")
-        if dandy then table.insert(Stores, {Model = dandy, Dandy = true}) end
+        for _, Other in ipairs(dandy and {} or FARM.ELEVATOR.List) do
+            if not dandy and FARM.instanceLive({Node = Other}, "Node") and Other.Parent then dandy = Other:FindFirstChild("DandyStore") end
+        end
+        if dandy and not SETTINGS.farmDandyNoBuy and not FARM.labsWanted() then table.insert(Stores, {Model = dandy, Dandy = true}) end
     end
     local shop = otherside and otherside:FindFirstChild("Shop")
     if shop then table.insert(Stores, {Model = shop, Dandy = false}) end
     if #Stores == 0 then
         R.bought = {}
+        R.DandyNames = {}
         return nil
     end
 
@@ -9508,12 +10329,19 @@ function FARM.runStoreTarget(root, character)
     if R.BoughtMap ~= mapKey then
         R.BoughtMap = mapKey
         R.bought = {}
+        R.DandyNames = {}
     end
+    R.DandyNames = R.DandyNames or {}
 
     if not FARM.runHasFreeSlot(character) then
+        if R.BagFullNoted ~= mapKey and FARM.keepSlotOn() then
+            R.BagFullNoted = mapKey
+            FARM.debugNote("dandy shop: bag is full, nothing can be bought this visit (Dandy gets madder)")
+        end
         return nil
     end
 
+    local lastSlot = FARM.dandyKeepSlot(character)
     local masteryBuy = FARM.MASTERY.wants("BuyDandyStoreItem")
     local specific = FARM.MASTERY.specificItem()
 
@@ -9532,7 +10360,10 @@ function FARM.runStoreTarget(root, character)
                         local offer = { model = model, prompt = prompt, kind = "buy", name = model.Name, spot = FARM.runSpotKey(position), cost = (okCost and type(cost) == "number" and cost > 0) and cost or nil }
                         if Store.Dandy or offer.cost then
                             offers[model.Name] = offer
-                            if Store.Dandy then dandyOffers[model.Name] = offer end
+                            if Store.Dandy then
+                                dandyOffers[model.Name] = offer
+                                R.DandyNames[model.Name] = true
+                            end
                         end
                     end
                 end
@@ -9576,9 +10407,37 @@ function FARM.runStoreTarget(root, character)
         if offer and not R.bought[name] and SETTINGS[R.BUY_SETTING[name]] then
             local price = priceOf(name, offer)
             if price and tapes >= price then
-                offer.price = price
-                return offer
+                if not lastSlot or name == "ExtraHeart" then
+                    offer.price = price
+                    return offer
+                end
+                if R.LastSlotNoted ~= mapKey then
+                    R.LastSlotNoted = mapKey
+                    FARM.debugNote(string.format("dandy shop: only one free slot left, not buying %s so the slot stays free", name))
+                end
             end
+        end
+    end
+
+    local mood = next(dandyOffers) and FARM.dandyMood()
+    if mood and FARM.dandyMoodWanted(mood) then
+        for name in pairs(R.DandyNames) do
+            if R.bought[name] then return nil end
+        end
+        local cheapest, cheapestPrice = nil, nil
+        for name, offer in pairs(dandyOffers) do
+            local price = priceOf(name, offer)
+            if price and not R.bought[name] and tapes >= price and (not cheapestPrice or price < cheapestPrice) then
+                cheapest, cheapestPrice = offer, price
+            end
+        end
+        if cheapest then
+            cheapest.price = cheapestPrice
+            if R.DandyCalmNoted ~= mapKey then
+                R.DandyCalmNoted = mapKey
+                FARM.debugNote(string.format("dandy shop: expression %d of 3 reached the chosen one, buying the cheapest item %s for %d tapes (%d tapes)", mood, cheapest.name, cheapestPrice, tapes))
+            end
+            return cheapest
         end
     end
 
@@ -9611,7 +10470,12 @@ end
 
 function FARM.runMakeRoom(now, character)
     local R = FARM.RUN
-    if not SETTINGS.farmHealItems or now < R.useAt or FARM.runHasFreeSlot(character) then
+    R.PressChar = character
+    if not SETTINGS.farmHealItems or now < R.useAt or FARM.KEYCHECK.Dead then
+        return false
+    end
+    local keep = FARM.runHasFreeSlot(character) and FARM.dandyKeepSlot(character)
+    if FARM.runHasFreeSlot(character) and not keep then
         return false
     end
 
@@ -9622,10 +10486,12 @@ function FARM.runMakeRoom(now, character)
     end
 
     local onMap = FARM.runMapItems()
+    if keep then onMap.ExtraHeart = nil end
+    if onMap.HealthKit and not FARM.healthKitWorth(maxHealth) then onMap.HealthKit = nil end
     local burn = nil
-    if (onMap.Bandage or onMap.HealthKit) and FARM.runSlotOf(character, "Bandage") then
+    if (onMap.Bandage or onMap.HealthKit or onMap.ExtraHeart) and FARM.runSlotOf(character, "Bandage") then
         burn = "Bandage"
-    elseif onMap.HealthKit and FARM.runSlotOf(character, "HealthKit") then
+    elseif (onMap.HealthKit or onMap.ExtraHeart) and FARM.runSlotOf(character, "HealthKit") then
         burn = "HealthKit"
     end
 
@@ -9633,11 +10499,23 @@ function FARM.runMakeRoom(now, character)
         return false
     end
 
+    local want = onMap.HealthKit and "HealthKit" or (onMap.ExtraHeart and "ExtraHeart") or "Bandage"
     FARM.runPressItem(now, FARM.runSlotOf(character, burn))
     R.useAt = now + R.USE_COOLDOWN
     R.roomUntil = now + R.USE_COOLDOWN
-    FARM.setStatus("Using " .. burn .. " to make room")
+    R.CollectPrefer, R.CollectPreferUntil = want, now + R.PREFER_FOR
+    FARM.setStatus("Using " .. burn .. " to make room for " .. ((ITEM_INFO[want] and ITEM_INFO[want].name) or want))
     return true
+end
+
+function FARM.realBonusHearts()
+    local ok, bonus = pcall(FARM.myAttr, "BonusHearts")
+    if not ok or type(bonus) ~= "number" then return 0 end
+    return math.floor(bonus + 0.5)
+end
+
+function FARM.healthKitWorth(maxHealth)
+    return maxHealth ~= nil and maxHealth > FARM.RUN.HEALTHKIT_MIN_MAX and FARM.realBonusHearts() == 0
 end
 
 function FARM.runSpecialMaxed()
@@ -9764,6 +10642,17 @@ function FARM.jailbreakTarget(root)
     return best
 end
 
+function FARM.runInBlotHand(position)
+    local R = FARM.RUN
+    local Spots = FARM.runBlotHandSpots(tick())
+    if #Spots == 0 then return false end
+    local keep = R.BLOT_HAND_MARGIN + (SETTINGS.farmAvoidAura or R.AvoidMargin)
+    for _, Spot in ipairs(Spots) do
+        if FARM.flatDistance(position, FARM.runHandThreat(Spot, position).Position) <= keep then return true end
+    end
+    return false
+end
+
 function FARM.runCollectTarget(root, character, itemsOnly)
     local R = FARM.RUN
     if SETTINGS.farmJailbreak and not itemsOnly then
@@ -9784,6 +10673,7 @@ function FARM.runCollectTarget(root, character, itemsOnly)
     end
 
     local canCarry = FARM.runHasFreeSlot(character)
+    local keepSlot = canCarry and FARM.dandyKeepSlot(character)
     local bestItem, itemDistance, bestCapsule, capsuleDistance
     local M = FARM.MASTERY
     local masteryItems = M.itemMode()
@@ -9795,7 +10685,9 @@ function FARM.runCollectTarget(root, character, itemsOnly)
         local kind = nil
         local setting = R.WANT_ITEMS[model.Name]
         local info = ITEM_INFO[model.Name]
-        if canCarry and setting and SETTINGS[setting] then
+        if keepSlot and model.Name ~= "ExtraHeart" and (setting or (masteryItems and info and info.use ~= "Collectible")) then
+            kind = nil
+        elseif canCarry and setting and SETTINGS[setting] then
             kind = "item"
         elseif canCarry and masteryItems and info and info.use ~= "Collectible" then
             kind = "item"
@@ -9813,8 +10705,9 @@ function FARM.runCollectTarget(root, character, itemsOnly)
                 return prompt.Position
             end)
 
-            if ok and position and not R.skip[FARM.runSpotKey(position)] and FARM.hasPrompt(prompt) then
+            if ok and position and not R.skip[FARM.runSpotKey(position)] and FARM.hasPrompt(prompt) and not FARM.runInBlotHand(position) then
                 local d = (position - root.Position).Magnitude
+                if kind == "item" and R.CollectPrefer == model.Name and tick() < (R.CollectPreferUntil or 0) then d = 0 end
                 local entry = { model = model, prompt = prompt, kind = kind, name = model.Name, spot = FARM.runSpotKey(position) }
                 if kind == "item" then
                     if not itemDistance or d < itemDistance then
@@ -9832,7 +10725,7 @@ function FARM.runCollectTarget(root, character, itemsOnly)
             local ok, Part, position = pcall(function()
                 return Prompt.Parent, Prompt.Parent.Position
             end)
-            if ok and Part and position and not R.skip[FARM.runSpotKey(position)] then
+            if ok and Part and position and not R.skip[FARM.runSpotKey(position)] and not FARM.runInBlotHand(position) then
                 local d = (position - root.Position).Magnitude
                 if not capsuleDistance or d < capsuleDistance then
                     bestCapsule, capsuleDistance = {model = Prompt, prompt = Part, kind = "quest", name = R.QuestName, spot = FARM.runSpotKey(position), standY = root.Position.Y}, d
@@ -9848,7 +10741,7 @@ function FARM.runCollectTarget(root, character, itemsOnly)
             local ok, position = pcall(function()
                 return Part.Position
             end)
-            if ok and position and not R.skip[FARM.runSpotKey(position)] then
+            if ok and position and not R.skip[FARM.runSpotKey(position)] and not FARM.runInBlotHand(position) then
                 local d = (position - root.Position).Magnitude
                 if not capsuleDistance or d < capsuleDistance then
                     bestCapsule, capsuleDistance = {model = Piece, prompt = Part, kind = "special", name = R.SpecialName, spot = FARM.runSpotKey(position), standY = root.Position.Y}, d
@@ -9863,7 +10756,7 @@ function FARM.runCollectTarget(root, character, itemsOnly)
         local ok, position = pcall(function()
             return Ground.Position
         end)
-        if ok and position and not doorUsed(Door) and not R.skip[FARM.runSpotKey(position)] then
+        if ok and position and not doorUsed(Door) and not R.skip[FARM.runSpotKey(position)] and not FARM.runInBlotHand(position) then
             local d = (position - root.Position).Magnitude
             if not capsuleDistance or d < capsuleDistance then
                 bestCapsule, capsuleDistance = {model = Door, prompt = Ground, kind = "door", name = R.DoorName, spot = FARM.runSpotKey(position), standY = root.Position.Y}, d
@@ -9879,6 +10772,8 @@ end
 
 function FARM.runUseItems(now, character)
     local R = FARM.RUN
+    R.PressChar = character
+    FARM.keyCheck(now, character)
     if now < R.useAt then
         return
     end
@@ -9889,7 +10784,22 @@ function FARM.runUseItems(now, character)
         return
     end
 
-    local health = FARM.health()
+    local health, maxHealth = FARM.health()
+
+    if R.SlotHeal then
+        if not health or not maxHealth or health <= 0 or health >= maxHealth then
+            R.SlotHeal = nil
+        else
+            local name = FARM.runSlotOf(character, "Bandage") and "Bandage" or (FARM.runSlotOf(character, "HealthKit") and "HealthKit")
+            R.SlotHeal = nil
+            if name then
+                FARM.runPressItem(now, FARM.runSlotOf(character, name))
+                R.useAt = now + R.USE_COOLDOWN
+                FARM.setStatus("Using " .. name .. " to free a slot for Dandy")
+                return
+            end
+        end
+    end
 
     if SETTINGS.farmHealItems and health and health > 0 then
         local slot = FARM.runSlotOf(character, "ExtraHeart")
@@ -9897,6 +10807,18 @@ function FARM.runUseItems(now, character)
             FARM.runPressItem(now, slot)
             R.useAt = now + R.USE_COOLDOWN
             FARM.setStatus("Using Extra Heart")
+            return
+        end
+    end
+
+    local full = FARM.bagFullKept(character)
+
+    if full and SETTINGS.farmHealItems and health and maxHealth and health > 0 and health < maxHealth then
+        local name = FARM.runSlotOf(character, "Bandage") and "Bandage" or (FARM.runSlotOf(character, "HealthKit") and "HealthKit")
+        if name then
+            FARM.runPressItem(now, FARM.runSlotOf(character, name))
+            R.useAt = now + R.USE_COOLDOWN
+            FARM.setStatus("Using " .. name .. " to free a slot for Dandy")
             return
         end
     end
@@ -9923,7 +10845,7 @@ function FARM.runUseItems(now, character)
             return
         end
 
-        if valid and cur / req <= R.CABLE_MAX_FILL then
+        if valid and (cur / req <= R.CABLE_MAX_FILL or (full and cur < req)) then
             local slot = FARM.runSlotOf(character, "JumperCable")
             if slot then
                 FARM.runPressItem(now, slot)
@@ -10103,26 +11025,16 @@ function FARM.runStaminaSprint(now, root)
 end
 
 function FARM.runElevatorBase()
-    return UI.find("ElevatorBase", function()
-        local folder = UI.elevators()
-        local elevator = folder and folder:FindFirstChild("Elevator")
-        if not elevator then
-            return nil
-        end
-
-        for _, child in ipairs(elevator:GetChildren()) do
-            if child.Name == "Base" and (child.ClassName == "Part" or child.ClassName == "MeshPart") then
-                return child
-            end
-        end
-
-        return elevator:FindFirstChild("SpawnZones")
-    end)
+    local E = FARM.ELEVATOR
+    local Elevator = FARM.realElevator()
+    if not Elevator then return nil end
+    if rawequal(E.BaseOf, Elevator) and E.Base and E.Base.Parent and FARM.instanceLive(E, "Base") then return E.Base end
+    E.BaseOf, E.Base = Elevator, FARM.elevatorBaseOf(Elevator)
+    return E.Base
 end
 
 function FARM.runElevatorState(character, root)
-    local folder = UI.elevators()
-    local elevator = folder and folder:FindFirstChild("Elevator")
+    local elevator = FARM.realElevator()
     local opened = elevator and elevator:FindFirstChild("Opened")
     local okOpen, isOpen = pcall(function()
         return UI.bool(opened)
@@ -10191,9 +11103,21 @@ end
 
 FARM.IGNORED_TWISTEDS = {TwistedDessa = true, TwistedDioda = true}
 
+function FARM.astroSafe(name)
+    if name ~= "AstroMonster" then return false end
+    local P = FARM.PILLOW
+    if not P then return false end
+    local safe = P.Committed == true
+    if safe ~= (P.AstroSafeNoted or false) then
+        P.AstroSafeNoted = safe
+        FARM.debugNote(safe and "star pillows: Twisted Astro cannot hurt you now, ignoring him (no aura avoid, no hiding) until the pillows are done" or "star pillows done: Twisted Astro is dangerous again")
+    end
+    return safe
+end
+
 function FARM.runPassive(monster, ignoreSpared)
     local name = monster.Name
-    if FARM.RUN.PASSIVE[name] or FARM.IGNORED_TWISTEDS[name] then
+    if FARM.RUN.PASSIVE[name] or FARM.IGNORED_TWISTEDS[name] or FARM.astroSafe(name) then
         return true
     end
     if not ignoreSpared and FARM.spared() and not FARM.runDangerous(monster, name) then
@@ -10243,7 +11167,7 @@ function FARM.runThreat(root, ignore)
             return part.Position
         end)
 
-        if ok and position and R.IGNORE_BODY[monster.Name] then
+        if ok and position and (R.IGNORE_BODY[monster.Name] or FARM.astroSafe(monster.Name)) then
             ok = false
         end
 
@@ -11098,6 +12022,7 @@ end
 
 function FARM.runLeaveMachine(now)
     local R = FARM.RUN
+    FARM.rewireQuit("leaving")
     if now < R.leaveAt then return end
     R.leaveAt = now + 0.2
     for _, machine in ipairs(FARM.runMachines()) do
@@ -11117,14 +12042,42 @@ function FARM.runLeaveMachine(now)
     end
 end
 
+function FARM.runLeaveDecoding(now)
+    local R = FARM.RUN
+    if now < R.leaveAt then return end
+    for _, machine in ipairs(FARM.runMachines()) do
+        if FARM.runEngagedBy(machine) == LocalPlayer.Name then return FARM.runLeaveMachine(now) end
+    end
+    R.leaveAt = now + 0.3
+    local okOwn, own = pcall(function() return tostring(UI.myPart("Decoding").Value.Address) end)
+    local okParent, parent = pcall(function() return tostring(UI.myPart("Decoding").Value.Parent.Address) end)
+    if not okOwn then own = nil end
+    if not okParent then parent = nil end
+    for _, machine in ipairs(FARM.runMachines()) do
+        local okKey, key = pcall(function() return tostring(machine.model.Address) end)
+        if okKey and (key == own or key == parent) then
+            if HYBRID.on() and HYBRID.leave(machine) then R.leaveAt = now + 0.5 return end
+            break
+        end
+    end
+    if KEYS.hold(R.E_KEY, R.KEY_HOLD) then R.leaveAt = now + 0.5 end
+end
+
 function FARM.runDive(root, now, status)
     local R = FARM.RUN
     local floor = FARM.runFloorY(root.Position.X, root.Position.Y, root.Position.Z)
-    if floor then
-        R.hipOffset = math.clamp(root.Position.Y - floor, 2, 5)
+    local standing = floor ~= nil and root.Position.Y - floor >= 2 and root.Position.Y - floor <= 5
+    if standing then
+        R.hipOffset = root.Position.Y - floor
     end
     R.hideUntil = now + R.HIDE_MAX
     R.AwayY = root.Position.Y
+    if standing or not floor then
+        R.DiveFloorY, R.DiveFloorSpot = root.Position.Y, root.Position
+    elseif not FARM.sunkStand(root.Position, R.HideSink) then
+        R.DiveFloorY, R.DiveFloorSpot = nil, nil
+    end
+    R.HideTrack, R.DiveWrote = nil, nil
     R.leaveAt = 0
     R.clearSince = nil
     R.elevatorDive = nil
@@ -11159,6 +12112,7 @@ function FARM.recoverHybridOn()
     local V = FARM.Recover
     if not V then return end
     V.NoHybrid = false
+    V.ManualHybrid = true
     pcall(writefile, V.BlockFile, "")
     pcall(appendfile, V.Log, os.date("%Y-%m-%d %H:%M:%S") .. " Hybrid turned back on from the menu\n")
     if UI.HybridBack then UI.HybridBack:SetHidden(true) end
@@ -11180,6 +12134,7 @@ function FARM.recoverCheck()
     if not (sameServer or sameRoblox) then return end
     pcall(writefile, V.File, "")
     local gap = os.time() - at
+    V.Crashed = gap >= V.VmGap
     if gap < V.VmGap then
         pcall(appendfile, V.Log, os.date("%Y-%m-%d %H:%M:%S") .. " loaded " .. gap .. " s after the last farm beat = luavm restart, not a Matcha crash, Hybrid stays on\n")
     elseif not V.NoHybrid then
@@ -11193,6 +12148,28 @@ function FARM.recoverCheck()
     local okSteps, steps = pcall(readfile, FARM.Crumb.File)
     if okSteps and type(steps) == "string" and steps ~= "" then pcall(writefile, V.CrashSteps, steps) end
     pcall(appendfile, V.Log, os.date("%Y-%m-%d %H:%M:%S") .. " same server as the crashed run, recovery armed\n")
+end
+
+function FARM.logRotate()
+    local Logs = FARM.Logs
+    local ok, job = pcall(readfile, Logs.File)
+    if ok and type(job) == "string" and job:match("^%S+") == game.JobId then return end
+    pcall(writefile, Logs.File, game.JobId .. "\n")
+    local suffix = FARM.Recover.Crashed and ".crash.txt" or ".prev.txt"
+    for _, path in ipairs(Logs.Rotate) do
+        local okRead, content = pcall(readfile, path)
+        if okRead and type(content) == "string" and content ~= "" then
+            if suffix == ".prev.txt" then
+                for i=Logs.Keep,2,-1 do
+                    local okOlder, older = pcall(readfile, (path:gsub("%.txt$", i == 2 and ".prev.txt" or ".prev" .. (i - 1) .. ".txt")))
+                    if okOlder and type(older) == "string" and older ~= "" then pcall(writefile, (path:gsub("%.txt$", ".prev" .. i .. ".txt")), older) end
+                end
+            end
+            pcall(writefile, (path:gsub("%.txt$", suffix)), content)
+            pcall(writefile, path, "")
+        end
+    end
+    FARM.Debug.Bytes = nil
 end
 
 function FARM.recoverBeat(now)
@@ -11209,6 +12186,23 @@ function FARM.recoverBeat(now)
         V.Alive = false
         pcall(writefile, V.File, "")
     end
+end
+
+function FARM.recoverWatchMatcha(now)
+    local V = FARM.Recover
+    if V.NoHybrid or V.ManualHybrid or now < (V.MatchaAt or 0) then return end
+    V.MatchaAt = now + V.MatchaEvery
+    if not V.Start then V.Start = FARM.recoverStartTime() end
+    local ok, text = pcall(readfile, V.MatchaFile)
+    if not ok or type(text) ~= "string" then return end
+    local start, count = text:match("^(%-?[%d%.]+)|(%d+)")
+    count = tonumber(count)
+    if not (count and count >= 2 and FARM.recoverSameRoblox(start)) then return end
+    V.NoHybrid = true
+    pcall(writefile, V.BlockFile, tostring(V.Start) .. "\n")
+    pcall(appendfile, V.Log, os.date("%Y-%m-%d %H:%M:%S") .. " the watchdog saw " .. count .. " Matcha processes on this Roblox, Hybrid calls off until Roblox restarts\n")
+    FARM.debugNote("crash recovery: Matcha was restarted on this Roblox (" .. count .. " Matcha processes), Hybrid calls off until Roblox restarts")
+    pcall(function() VantaUI:Notify("Crash recovery", "Matcha was restarted on this Roblox: Hybrid calls are off until Roblox restarts", 8) end)
 end
 
 function FARM.recoverCrumbs(text)
@@ -11283,6 +12277,7 @@ function FARM.crumbTravel()
     if Crumb.Arm then
         Crumb.Arm = false
         Crumb.TravelUntil = os.clock() + Crumb.TravelLength
+        Crumb.Frames = 0
         pcall(writefile, Crumb.File, os.date("%H:%M:%S") .. " first travel after a room change\n")
     end
     if Crumb.TravelUntil and os.clock() < Crumb.TravelUntil then Crumb.On = true end
@@ -11935,9 +12930,10 @@ function FARM.coverEdge(Entry)
 end
 
 function FARM.coverUsable(Entry)
+    if Entry and FARM.RUN.CoverLedgeOnly and not Entry.Ledge then return false, "ledge" end
+    if Entry and FARM.RUN.CoverEdgeOnly and Entry.Edge == false then return false, "edge" end
     if Entry and FARM.coverMapRooted(Entry) and (FARM.breakerPresent() or FARM.lethalBreakerPresent()) then return false, "unverified" end
     if not FARM.coverAlive(Entry, true) then return false, "broke" end
-    if Entry and FARM.RUN.CoverLedgeOnly and not Entry.Ledge then return false, "ledge" end
     if Entry and FARM.RUN.CoverEdgeOnly and not FARM.coverEdge(Entry) then return false, "edge" end
     if Entry and FARM.coverInLane(Entry) then return false, "lane" end
     if Entry and not FARM.RUN.CoverAllowProps and FARM.lethalBreakerPresent() and FARM.coverBreakable(Entry) then return false, "prop" end
@@ -12447,8 +13443,15 @@ function FARM.runCoverCache(Room)
     local key = FARM.runKey(Room)
     if not key then return end
     local now = tick()
-    if R.CoverMap == key and R.CoverFilled and not R.CoverQueue and #R.CoverParts < R.CoverMinParts and now >= (R.CoverRetryAt or 0) then
+    if R.CoverRetryKey ~= key then
+        R.CoverRetryKey, R.CoverRetryCount = key, 0
+    end
+    if R.CoverMap == key and R.CoverFilled and not R.CoverQueue and #R.CoverParts < R.CoverMinParts and now >= (R.CoverRetryAt or 0) and R.CoverRetryCount < R.CoverRetryMax then
         R.CoverRetryAt = now + R.CoverRetryEvery
+        R.CoverRetryCount += 1
+        if R.CoverRetryCount >= R.CoverRetryMax then
+            FARM.debugNote(string.format("cover mapping of %s found only %d parts, remapping one last time (try %d), then leaving it", tostring(Room.Name), #R.CoverParts, R.CoverRetryCount))
+        end
         R.CoverMap = nil
     end
     if R.CoverMap ~= key then
@@ -13072,6 +14075,20 @@ function FARM.runGuarded(machine, Threats)
     return nil
 end
 
+function FARM.sunkStand(p, margin)
+    local R = FARM.RUN
+    local Floor = R.DiveFloorY
+    if not Floor or p.Y >= Floor - (margin or R.SinkMax) then return nil end
+    local ok, hitY = pcall(function()
+        local hit = workspace:Raycast(Vector3.new(p.X, Floor + 0.5, p.Z), Vector3.new(0, -(R.hipOffset + 3.5), 0))
+        return hit and hit.Position.Y
+    end)
+    if not ok or type(hitY) ~= "number" then return nil end
+    local stand = hitY + R.hipOffset
+    if hitY <= p.Y - R.hipOffset + 0.25 or math.abs(stand - Floor) > R.SinkLevel then return nil end
+    return stand
+end
+
 function FARM.runCoverGround(spot)
     local R = FARM.RUN
     local ok, hit = pcall(function()
@@ -13236,8 +14253,10 @@ end
 
 function FARM.runFindLedge(root, Threats, reach, Chaser)
     local R = FARM.RUN
+    local hunter = Chaser.Model and FARM.KITE.Twisteds[Chaser.Model.Name]
+    local limit = hunter and math.max(reach or R.CoverReach, FARM.KITE.EdgeReach) or FARM.KITE.LedgeClose
     R.CoverLedgeOnly = true
-    local ok, spot, Info = pcall(FARM.runFindCoverPass, root, Threats, nil, math.max(reach or R.CoverReach, FARM.KITE.EdgeReach), 0)
+    local ok, spot, Info = pcall(FARM.runFindCoverPass, root, Threats, nil, limit, 0)
     R.CoverLedgeOnly = nil
     if not ok or not spot then return nil end
     local p = root.Position
@@ -13261,18 +14280,31 @@ function FARM.runFindCover(root, Threats, goal, reach, gain, escape, sneak, towa
     end
     local Hunter = FARM.kiteHunter(root)
     if Hunter then
-        R.CoverEdgeOnly = true
-        local ok, spot, Info = pcall(FARM.runFindCoverPass, root, Threats, goal, math.max(reach or R.CoverReach, FARM.KITE.EdgeReach), gain, escape, sneak, toward, covert)
-        R.CoverEdgeOnly = nil
-        if ok and spot then
+        local K = FARM.KITE
+        local function edgePass(edgeReach)
+            R.CoverEdgeOnly = true
+            local ok, spot, Info = pcall(FARM.runFindCoverPass, root, Threats, goal, edgeReach, gain, escape, sneak, toward, covert)
+            R.CoverEdgeOnly = nil
+            if not (ok and spot) then return nil end
             local p = root.Position
-            local clear = Hunter.Kill + (SETTINGS.farmAvoidAura or R.AvoidMargin) + FARM.KITE.Pass
+            local clear = Hunter.Kill + (SETTINGS.farmAvoidAura or R.AvoidMargin) + K.Pass
             if FARM.flatDistance(spot, Hunter.Position) < clear + 4 or FARM.runPassDistance(p, spot, Hunter.Position) < clear then
                 FARM.debugNote(string.format("edge barrier %.0f studs away rejected, the way there passes %s", FARM.flatDistance(p, spot), Hunter.Label))
-                spot = nil
+                return nil
+            end
+            return spot, Info
+        end
+        local nearReach = math.max(reach or R.CoverReach, K.EdgeReach)
+        local spot, Info = edgePass(nearReach)
+        if not spot and not goal and K.EdgeFar > nearReach then
+            local now = tick()
+            if now >= (K.FarAt or 0) then
+                K.FarAt = now + K.FarEvery
+                spot, Info = edgePass(K.EdgeFar)
+                if spot then FARM.debugNote(string.format("%s hunts you, no edge barrier within %.0f studs, far search found one %.0f studs away", Hunter.Label, nearReach, FARM.flatDistance(root.Position, spot))) end
             end
         end
-        local found = ok and spot ~= nil
+        local found = spot ~= nil
         if found ~= R.KiteEdgeNoted then
             R.KiteEdgeNoted = found
             FARM.debugNote(found and string.format("%s hunts you, hiding in the map's edge barrier", Hunter.Label) or string.format("%s hunts you and no edge barrier is in reach, using normal cover", Hunter.Label))
@@ -13309,6 +14341,14 @@ end
 function FARM.runFindCoverPass(root, Threats, goal, reach, gain, escape, sneak, toward, covert)
     local R = FARM.RUN
     local p = root.Position
+    local standFix = FARM.sunkStand(p, R.HideSink)
+    if standFix then
+        if tick() >= (R.SunkPickAt or 0) then
+            R.SunkPickAt = tick() + 5
+            FARM.debugNote(string.format("cover pick: you are %.1f studs under the floor, picking cover at the floor height %.1f instead", standFix - p.Y, standFix))
+        end
+        p = Vector3.new(p.X, standFix, p.Z)
+    end
     local Level = FARM.coverLevel(p.Y, p)
     if not Level then return nil end
     local Candidates = {}
@@ -13414,22 +14454,27 @@ function FARM.runFindCoverPass(root, Threats, goal, reach, gain, escape, sneak, 
         if not best then return nil end
         return Zone.X + bestU * Zone.Ax + bestV * Zone.Bx, Zone.Z + bestU * Zone.Az + bestV * Zone.Bz, math.min(Zone.Ha - math.abs(bestU), Zone.Hb - math.abs(bestV))
     end
-    for cx = math.floor((px - reach) / cell), math.floor((px + reach) / cell) do
-        for cz = math.floor((pz - reach) / cell), math.floor((pz + reach) / cell) do
-            for _, Zone in ipairs(Cells[cx .. ":" .. cz] or {}) do
-                if not Seen[Zone] then
-                    Seen[Zone] = true
-                    local depth = Zone.Ledge and 0 or need
-                    local limitA, limitB = Zone.Ha - depth - slack, Zone.Hb - depth - slack
-                    if limitA >= 0 and limitB >= 0 then
-                        local sx, sz, exposure = nearest(Zone, px, pz, limitA, limitB)
-                        if sx then consider(Zone, sx, sz, exposure) end
-                        if goal then
-                            local gxs, gzs, goalExposure = nearest(Zone, gx, gz, limitA, limitB)
-                            if gxs then consider(Zone, gxs, gzs, goalExposure) end
-                        end
-                    end
-                end
+    local function visit(Zone)
+        if Seen[Zone] then return end
+        Seen[Zone] = true
+        local depth = Zone.Ledge and 0 or need
+        local limitA, limitB = Zone.Ha - depth - slack, Zone.Hb - depth - slack
+        if limitA >= 0 and limitB >= 0 then
+            local sx, sz, exposure = nearest(Zone, px, pz, limitA, limitB)
+            if sx then consider(Zone, sx, sz, exposure) end
+            if goal then
+                local gxs, gzs, goalExposure = nearest(Zone, gx, gz, limitA, limitB)
+                if gxs then consider(Zone, gxs, gzs, goalExposure) end
+            end
+        end
+    end
+    local span = math.floor((px + reach) / cell) - math.floor((px - reach) / cell) + 1
+    if span * span > #Level.Zones then
+        for _, Zone in ipairs(Level.Zones) do visit(Zone) end
+    else
+        for cx = math.floor((px - reach) / cell), math.floor((px + reach) / cell) do
+            for cz = math.floor((pz - reach) / cell), math.floor((pz + reach) / cell) do
+                for _, Zone in ipairs(Cells[cx .. ":" .. cz] or {}) do visit(Zone) end
             end
         end
     end
@@ -13734,10 +14779,23 @@ function FARM.runChaserRead(monster)
     return read("InstantRadius"), read("VisionRadius"), read("LineOfSight")
 end
 
-function FARM.extraHearts()
+function FARM.myAttr(name)
     local character = LocalPlayer.Character
     if not character then return nil end
-    local ok, bonus, shield = pcall(function() return character:GetAttribute("BonusHearts"), character:GetAttribute("ShieldHearts") end)
+    local okKey, key = pcall(function() return tostring(character.Address) end)
+    if not okKey then return nil end
+    local Holder = FARM.MyAttrHolder
+    if not Holder or Holder.Key ~= key then
+        Holder = {Key = key, Address = tonumber(key)}
+        FARM.MyAttrHolder = Holder
+    end
+    Holder.Model = character
+    return FARM.attrRead(Holder, character, name, Holder.Address)
+end
+
+function FARM.extraHearts()
+    if not LocalPlayer.Character then return nil end
+    local ok, bonus, shield = pcall(function() return FARM.myAttr("BonusHearts"), FARM.myAttr("ShieldHearts") end)
     if not ok then return nil end
     return (type(bonus) == "number" and bonus or 0) + (type(shield) == "number" and shield or 0)
 end
@@ -13798,6 +14856,134 @@ function FARM.coverBurn()
     FARM.runDive(root, tick(), "Got hit in cover, moving to another spot")
 end
 
+function FARM.hitReport(root, p)
+    local R = FARM.RUN
+    local now = tick()
+    local Room = UI.map()
+    local base = R.BodyAt
+    local body = nil
+    if base then
+        local ok, x, y, z = pcall(function() return memory_read("float", base), memory_read("float", base + 4), memory_read("float", base + 8) end)
+        if ok and type(x) == "number" then body = Vector3.new(x, y, z) end
+    end
+    local me = body or p
+    FARM.debugNote(string.format("HIT where: map %s floor %s | you part (%.1f, %.1f, %.1f) body %s", Room and Room.Name or "?", tostring(FARM.currentFloor()), p.X, p.Y, p.Z, body and string.format("(%.1f, %.1f, %.1f), %.1f studs apart", body.X, body.Y, body.Z, (body - p).Magnitude) or "unknown"))
+    local Likely = {}
+    local Checks = {}
+    local Monsters = Room and Room:FindFirstChild("Monsters")
+    for _, Monster in ipairs(Monsters and Monsters:GetChildren() or {}) do
+        local name = Monster.Name
+        local Body = Monster:FindFirstChild("HumanoidRootPart")
+        local okBody, position = pcall(function() return Body.Position end)
+        local T = FARM.twisted(Monster)
+        local okPart, part = pcall(function() return T.Part.Position end)
+        local distance = okBody and position and (position - me).Magnitude
+        local text = string.format("%s %s", FARM.twistedLabel(name), distance and string.format("%.1f studs", distance) or "?")
+        local okTarget, target = pcall(FARM.twistedTarget, T)
+        if okTarget and target == LocalPlayer.Name then text = text .. " targeting you" end
+        if okPart and part and okBody and position and (part - position).Magnitude > 3 then text = text .. string.format(" (tracked part %.1f off)", (part - position).Magnitude) end
+        if FARM.runPassive(Monster, true) then text = text .. " passive" end
+        table.insert(Checks, {Text = text, Distance = distance or math.huge})
+        local reach = (R.KillRadius[name] or R.KillDefault) + 4
+        if distance and distance <= reach then table.insert(Likely, string.format("%s at %.1f studs", FARM.twistedLabel(name), distance)) end
+    end
+    table.sort(Checks, function(a, b) return a.Distance < b.Distance end)
+    local Texts = {}
+    for _, Check in ipairs(Checks) do table.insert(Texts, Check.Text) end
+    FARM.debugNote("HIT twisteds: " .. (#Texts > 0 and table.concat(Texts, ", ") or "none on the map"))
+    local Hazards = {}
+    R.sproutAt = 0
+    for _, Hazard in ipairs(FARM.runHazards(now) or {}) do
+        local distance = FARM.flatDistance(me, Hazard.position)
+        local kind = Hazard.Ichorling and "ichorling" or (Hazard.range == R.SPROUT_RANGE and "Sprout tendril" or "hazard")
+        local inside = distance <= (Hazard.range or 0)
+        table.insert(Hazards, string.format("%s %.1f studs (range %.1f)%s", kind, distance, Hazard.range or 0, inside and " YOU ARE INSIDE" or ""))
+        if inside then table.insert(Likely, string.format("%s at %.1f studs", kind, distance)) end
+    end
+    if Room and UI.roster().Names.BlottMonster then
+        for index = 1, R.RESEARCH_BLOT_ZONES do
+            local Zone = Room:FindFirstChild("BlotHandZone_" .. index)
+            if Zone then
+                local hand = false
+                for _, Child in ipairs(Zone:GetChildren()) do
+                    if Child.ClassName == "Model" and Child.Name:sub(1, 8) == "BlotHand" then hand = true end
+                end
+                local ok, position = pcall(function() return Zone.Position end)
+                if ok and position then
+                    local inside = FARM.runInHandZone(Zone, position, me)
+                    table.insert(Hazards, string.format("Blot hand zone %d %.1f studs%s%s", index, FARM.flatDistance(me, position), hand and " (hand out)" or "", inside and " YOU ARE INSIDE" or ""))
+                    if inside and hand then table.insert(Likely, "Blot hand zone " .. index) end
+                end
+            end
+        end
+    end
+    FARM.debugNote("HIT hazards: " .. (#Hazards > 0 and table.concat(Hazards, ", ") or "none"))
+    FARM.debugNote("HIT likely from: " .. (#Likely > 0 and table.concat(Likely, ", ") or "nothing tracked was in reach"))
+end
+
+FARM.HIT_WATCH = {Health = nil, Extra = nil, CheckAt = 0, Every = 0.25, SelfCast = 2.5, CastFast = 3, FastFor = 3, FastUntil = 0}
+
+function FARM.hitWatchNow()
+    local W = FARM.HIT_WATCH
+    W.CheckAt = 0
+    pcall(FARM.hitWatch, tick())
+    W.FastUntil = math.max(W.FastUntil, tick() + W.FastFor)
+end
+
+function FARM.hitWatch(now)
+    local W = FARM.HIT_WATCH
+    if PLACE_MODE ~= "main" then
+        W.Health, W.Extra = nil, nil
+        return
+    end
+    local castFast = now < W.FastUntil or (TOON.SelfCastAt ~= nil and now - TOON.SelfCastAt < W.CastFast)
+    if now < W.CheckAt and not castFast then return end
+    W.CheckAt = now + W.Every
+    local health = FARM.health()
+    local before = W.Health
+    local healthHit = health ~= nil and before ~= nil and health < before
+    if healthHit then FARM.hitNote(health, before) end
+    local extra = FARM.extraHearts()
+    local extraHit = extra ~= nil and W.Extra ~= nil and extra < W.Extra
+    local wasGuarded = W.Guarded == true
+    if extraHit then
+        FARM.hitNote(string.format("%s (bonus/shield hearts %d -> %d%s)", tostring(health), W.Extra, extra, wasGuarded and ", Soulvester's Guard took it" or ""), health)
+    end
+    local okGuard, guarded = pcall(function() return LocalPlayer.Character and TOON.guarded(LocalPlayer.Character) end)
+    local nowGuarded = okGuard and guarded == true
+    if W.Health ~= nil and (nowGuarded ~= wasGuarded or extra ~= W.Extra) then
+        FARM.debugNote(string.format("guard/extra hearts: guarded %s -> %s, bonus+shield %s -> %s, health %s", tostring(wasGuarded), tostring(nowGuarded), tostring(W.Extra), tostring(extra), tostring(health)))
+    end
+    W.Guarded = nowGuarded
+    W.Extra = extra
+    W.Health = health
+    if not (healthHit or extraHit) then return end
+    local castAt = TOON.SelfCastAt
+    local castTimed = healthHit and not extraHit and before - health <= 1 and castAt ~= nil and now - castAt < W.SelfCast and W.CastUsed ~= castAt
+    local ownCast = castTimed and W.Guarded
+    if castTimed and not ownCast then FARM.debugNote("health dropped right after Soulvester's ability but no Guard is on you, counting it as a real hit") end
+    if ownCast then
+        W.CastUsed = castAt
+        FARM.debugNote("that heart went into Soulvester's Guard (own ability), not a hit, staying in cover")
+    else
+        if extraHit and not healthHit then FARM.debugNote("hit absorbed by a bonus/shield heart (Extra Heart or Soulvester's Guard), treating it like any hit") end
+        pcall(FARM.coverBurn)
+        if health and health > 0 then
+            local Lost = {}
+            if healthHit then
+                local hearts = before - health
+                Lost[#Lost + 1] = hearts == 1 and "1 heart" or (tostring(hearts) .. " hearts")
+            end
+            if extraHit then Lost[#Lost + 1] = wasGuarded and "Soulvester's Guard" or "bonus heart" end
+            local lost = table.concat(Lost, " + ")
+            pcall(REPORT.send, "hit", function()
+                local _, maxHealth = FARM.health()
+                return REPORT.hit(health, maxHealth, FARM.currentFloor(), lost)
+            end)
+        end
+    end
+end
+
 function FARM.hitNote(health, before)
     if not FARM.Debug.Enabled then return end
     local R = FARM.RUN
@@ -13812,6 +14998,7 @@ function FARM.hitNote(health, before)
         local Texts = {}
         for i = 1, math.min(#Near, 3) do Texts[i] = Near[i].Text end
         FARM.debugNote(string.format("HIT health %s -> %s in phase %s at (%.1f, %.1f, %.1f), aura %.1f, collision %s, status %s | %s", tostring(before), tostring(health), tostring(R.phase), p.X, p.Y, p.Z, SETTINGS.farmAvoidAura or R.AvoidMargin, R.noCollide and "off" or "on", tostring(FARM.status), #Texts > 0 and table.concat(Texts, ", ") or "no twisted in range"))
+        pcall(FARM.hitReport, root, p)
     end)
 end
 
@@ -13871,6 +15058,18 @@ function FARM.runHideGoal(root, character)
         local spot = FARM.MASTERY.wanderPoint(root)
         if spot then
             return spot, R.ARRIVE, "travel checkpoint", nil, spot.Y + R.hipOffset
+        end
+    end
+
+    local now = tick()
+    if FARM.pillowNeeded(now) and not FARM.elevatorReopened() then
+        local Pillow = FARM.pillowBest(now, p, FARM.frameThreats(root, now))
+        if Pillow then
+            if R.PillowHopNoted ~= Pillow.Key then
+                R.PillowHopNoted = Pillow.Key
+                FARM.debugNote(string.format("hiding: astro clock at %ds, sneaking toward the star pillow at %.0f, %.0f, %.0f (%.0f studs) before items and machines", math.ceil(FARM.PILLOW.Left or 0), Pillow.Position.X, Pillow.Position.Y, Pillow.Position.Z, FARM.flatDistance(p, Pillow.Position)))
+            end
+            return Pillow.Position, R.COLLECT_ARRIVE, "star pillow", nil, Pillow.Position.Y
         end
     end
 
@@ -14143,6 +15342,21 @@ function FARM.runDeath(now)
     local bottom = spectator and spectator:FindFirstChild("BottomFrame")
     local leave = bottom and bottom:FindFirstChild("LeaveLobby")
 
+    local watchdogRejoin = SETTINGS.betaFeatures and SETTINGS.watchdogEnabled and SETTINGS.watchdogRejoinOnEnd
+    if watchdogRejoin or not SETTINGS.farmLeaveAfterDeath then
+        if not R.DeathSince then
+            R.DeathSince = now
+            FARM.debugNote(watchdogRejoin and "dead, the watchdog rejoins the private server" or "dead, staying here because Teleport to Lobby After Death is off")
+            if watchdogRejoin and REPORT.session and REPORT.session.runOpen then
+                local health = FARM.health()
+                local cashedOut = health ~= nil and health > 0
+                REPORT.finishRun(not cashedOut, cashedOut)
+            end
+        end
+        FARM.setStatus(watchdogRejoin and "Dead, the watchdog will rejoin your server" or "Dead, staying here (teleport to lobby is off)")
+        return
+    end
+
     if HYBRID.on() then
         if FARM.deathWaiting(now) then return end
         if now < (R.DeathTeleportAt or 0) then return end
@@ -14289,14 +15503,26 @@ function FARM.runCardScore(card)
     local title = string.lower(card.title)
     local joined = string.gsub(module .. "|" .. title, "[%s_%-]", "")
 
+    if module == "dylefloor" or title == "time's up" then
+        return SETTINGS.farmDyleOnly and 1000 or -50
+    end
+
     if string.find(joined, "keepgoing", 1, true) then
-        return 100
+        return SETTINGS.farmKeepGoing and 100 or -100
     end
     if string.find(joined, "cashout", 1, true) then
-        return -100
+        return SETTINGS.farmKeepGoing and -100 or 100
     end
     if module == "machine" or title == "tech savvy" then
         return 4
+    end
+    if string.find(joined, "allornothing", 1, true) then
+        local _, maxHearts = FARM.health()
+        if maxHearts and maxHearts > 0 and maxHearts < 5 then return 3.5 end
+        return 0
+    end
+    if string.find(joined, "autopilot", 1, true) then
+        return 3.25
     end
     if string.find(module, "^itemrarity") or title == "avaricious" or title == "covetous" then
         return 3
@@ -14333,15 +15559,6 @@ function FARM.runVote(now)
         R.voteSignature = 0
         FARM.setStatus("Waiting for cards")
         return true
-    end
-
-    if not SETTINGS.farmKeepGoing then
-        for _, card in ipairs(cards) do
-            if FARM.runCardScore(card) <= -100 then
-                FARM.setStatus("Cash out vote, waiting for your pick (Always continue runs is off)")
-                return true
-            end
-        end
     end
 
     local best
@@ -14449,22 +15666,7 @@ function FARM.runReady(now)
     return true
 end
 
-FARM.RANGED = {Twisteds = {GoobMonster = true, ScrapsMonster = true}, Every = 0.1, Moved = 1.5, Frozen = 2.5}
-
-function FARM.rangedArmed(monster, now)
-    local entry = ABILITY.entries[getIdentity(monster)]
-    if not entry then return true end
-    if entry.active or now >= entry.readyAt then return true end
-    if entry.Moved then return false end
-    if entry.EndPosition then
-        local ok, position = pcall(function() return entry.root.Position end)
-        if ok and position and FARM.flatDistance(position, entry.EndPosition) > FARM.RANGED.Moved then
-            entry.Moved = true
-            return false
-        end
-    end
-    return now - (entry.EndAt or 0) < FARM.RANGED.Frozen
-end
+FARM.RANGED = {Twisteds = {GoobMonster = 69, ScrapsMonster = 86.25}, Every = 0.05}
 
 function FARM.rangedSight(root, now)
     local R, G = FARM.RUN, FARM.RANGED
@@ -14472,23 +15674,41 @@ function FARM.rangedSight(root, now)
     G.At = now
     local hit
     pcall(function()
-        local map = UI.map()
-        local monsters = map and map:FindFirstChild("Monsters")
-        if not monsters then return end
-        local eye = root.Position
-        local walls = FARM.runRayWorks(root, R.phase == "hide")
-        local generators = map:FindFirstChild("Generators")
-        for _, monster in ipairs(monsters:GetChildren()) do
-            if G.Twisteds[monster.Name] and not FARM.runPassive(monster) and FARM.rangedArmed(monster, now) then
+        local eye, walls, Ignore, myName
+        for _, entry in ipairs(ABILITY.list) do
+            local range = entry.active and G.Twisteds[entry.name]
+            local monster = range and entry.model
+            if monster and not FARM.runPassive(monster) then
+                if not eye then
+                    eye = root.Position
+                    walls = FARM.runRayWorks(root, R.phase == "hide")
+                    myName = LocalPlayer.Name
+                end
                 local T = FARM.twisted(monster)
                 local part = T and T.Part
                 local position = part and part.Position
-                if position then
-                    local _, vision = FARM.runChaser(monster)
-                    local reach = FARM.flatDistance(eye, position)
-                    if reach < vision and not (walls and reach >= R.CLOSE_RADIUS and FARM.runWallBetween(monster, part, eye, generators)) then
-                        if not hit or reach < hit.Distance then hit = {Name = FARM.twistedLabel(monster.Name), Position = position, Distance = reach} end
+                local reach = position and (eye - position).Magnitude
+                if reach and reach < range then
+                    local target = FARM.twistedTarget(T)
+                    local why
+                    if target == myName then
+                        why = "winds up its ability at you"
+                    elseif target == nil then
+                        local clear = reach < R.CLOSE_RADIUS or not walls
+                        if not clear then
+                            if not Ignore then
+                                local map = UI.map()
+                                Ignore = {map and map:FindFirstChild("Monsters"), workspace:FindFirstChild("InGamePlayers"), workspace:FindFirstChild("Decoys")}
+                            end
+                            local okRay, blocked = pcall(function()
+                                local point = FARM.rayFirst(position, eye, Ignore)
+                                return point ~= nil and (point - position).Magnitude < reach - 1
+                            end)
+                            clear = okRay and not blocked
+                        end
+                        if clear then why = "winds up its ability with a clear ray to you" end
                     end
+                    if why and (not hit or reach < hit.Distance) then hit = {Name = FARM.twistedLabel(entry.name), Position = position, Distance = reach, Why = why} end
                 end
             end
         end
@@ -14521,7 +15741,7 @@ function FARM.runAuraGuard(now, root, character)
     end
     local Ranged = FARM.rangedSight(root, now)
     if Ranged then
-        FARM.debugNote(string.format("ranged guard: %s can see you at %.0f studs and its ability is ready, diving during phase %s", Ranged.Name, Ranged.Distance, tostring(phase)))
+        FARM.debugNote(string.format("ranged guard: %s %s at %.0f studs, diving during phase %s", Ranged.Name, Ranged.Why, Ranged.Distance, tostring(phase)))
         FARM.runRmb(false)
         if R.current and FARM.runEngagedBy(R.current) == LocalPlayer.Name then
             R.leaveAt = 0
@@ -14836,28 +16056,44 @@ function FARM.cageState()
     local Room = UI.map()
     local Folder = Room and Room:FindFirstChild("CageCaptureSites")
     if not Folder then return nil end
-    local Open, total = {}, 0
+    local Open, Free, total = {}, {}, 0
     for _, Site in ipairs(Folder:GetChildren()) do
         if Site.Name == "CageSite" then
             total = total + 1
             local Pad = Site:FindFirstChild("Dress")
             local ok, position = pcall(function() return Pad.Position end)
-            if ok and position and not Site:FindFirstChild("Cage") then table.insert(Open, {Site = Site, Position = position}) end
+            local caged = false
+            for _, Child in ipairs(Site:GetChildren()) do
+                if Child.Name:match("^CagedTwisted_") then caged = true break end
+            end
+            if ok and position and not caged then
+                local Entry = {Site = Site, Position = position}
+                table.insert(Free, Entry)
+                if not Site:FindFirstChild("Cage") then table.insert(Open, Entry) end
+            end
         end
     end
     local C = FARM.CAGE
-    if C.CountRoom ~= Room then C.CountRoom, C.Needed, C.LastText = Room, nil, nil end
+    if C.CountRoom ~= Room then C.CountRoom, C.Needed, C.LastText, C.PresetNoted = Room, nil, nil, nil end
     local text = FARM.cageText()
-    if text ~= C.LastText then
-        C.LastText = text
-        FARM.debugNote(string.format("cage HUD text: %q (%d of %d cages open)", text, #Open, total))
-    end
     local filled, needed = text:match("(%d+)%s*/%s*(%d+)")
     filled, needed = tonumber(filled), tonumber(needed)
     if needed then C.Needed = needed end
     needed = needed or C.Needed
-    filled = filled or (total - #Open)
-    local done = #Open == 0 or FARM.elevatorReopened() or (filled ~= nil and needed ~= nil and filled >= needed)
+    filled = filled or (total - #Free)
+    local counted = filled ~= nil and needed ~= nil and filled >= needed
+    if #Open == 0 and #Free > 0 and not counted then
+        Open = Free
+        if not C.PresetNoted then
+            C.PresetNoted = true
+            FARM.debugNote(string.format("cage floor: all %d cage sites already have a Cage but nothing is caught, luring to them anyway", #Free))
+        end
+    end
+    if text ~= C.LastText then
+        C.LastText = text
+        FARM.debugNote(string.format("cage HUD text: %q (%d of %d cages open)", text, #Open, total))
+    end
+    local done = #Free == 0 or FARM.elevatorReopened() or counted
     local wanted = text:match("^Bring (.-)%s*%(%d") or text:match("mark has moved to (.-)%.?%s*$")
     return {Open = Open, Total = total, Filled = filled, Needed = needed, Done = done, Wanted = wanted}
 end
@@ -14928,6 +16164,10 @@ function FARM.runCage(now, root, camera)
     local R, C = FARM.RUN, FARM.CAGE
     if not SETTINGS.farmCages or PLACE_MODE ~= "main" then return false end
     if R.phase ~= "pick" and R.phase ~= "cage" then return false end
+    if FARM.runHazardNear(root.Position, now, nil, false) then
+        if R.phase == "cage" then FARM.debugNote("cage lure: hazard near (tendril, Rodger, pumpkin or ichor puddle), handing over to the hazard flee") end
+        return false
+    end
     if FARM.elevatorReopened() then
         C.Site, C.Lure = nil, nil
         if R.phase == "cage" then R.phase = "pick" end
@@ -14960,7 +16200,13 @@ function FARM.runCage(now, root, camera)
     end
     local p = FARM.runPathPosition(root)
     if C.Site and not FARM.instanceLive(C.Site, "Site") then C.Site = nil end
-    if not (C.Site and C.Site.Site.Parent and not C.Site.Site:FindFirstChild("Cage")) then
+    local siteOpen = false
+    if C.Site and C.Site.Site.Parent then
+        for _, Entry in ipairs(State.Open) do
+            if Entry.Site == C.Site.Site then siteOpen = true break end
+        end
+    end
+    if not siteOpen then
         C.Site = nil
         for _, Entry in ipairs(State.Open) do
             if not C.Site or FARM.flatDistance(p, Entry.Position) < FARM.flatDistance(p, C.Site.Position) then C.Site = Entry end
@@ -15217,7 +16463,7 @@ function FARM.runCage(now, root, camera)
     return true
 end
 
-FARM.KITE = {Twisteds = {DandyMonster = true}, Safe = 45, Pass = 6, Flee = 45, EdgeReach = 90, Hold = 2.5, Noted = nil}
+FARM.KITE = {Twisteds = {DandyMonster = true}, Safe = 45, Pass = 6, Flee = 45, EdgeReach = 90, LedgeClose = 30, EdgeFar = 400, FarEvery = 1, FarAt = 0, Hold = 2.5, Noted = nil}
 
 function FARM.kiteHunter(root, any)
     local Room = UI.map()
@@ -15243,7 +16489,7 @@ function FARM.kiteHunter(root, any)
     return best
 end
 
-FARM.REWIRE = {Every = 0.5, ScanAt = 0, Box = nil, Stage = nil, At = 0, Tries = 0, Skip = {}, SkipFor = 25, Guard = 6, Arrive = 4, OpenWait = 3, Settle = 0.6, DoneWait = 6, StepWait = 0.05, PathWait = 0.2, Busy = false, Count = nil}
+FARM.REWIRE = {Every = 0.5, ScanAt = 0, Box = nil, Stage = nil, At = 0, Tries = 0, Skip = {}, SkipFor = 25, Guard = 6, Arrive = 5, OpenWait = 3, Settle = 0.6, DoneWait = 14, FirstWait = {2, 3}, FireWait = {0.3, 0.6}, CellWait = {0.1, 0.16}, OpenedAt = nil, MaxIds = 3, RemoteWait = 6, Remote = nil, Busy = false, Count = nil, Warned = false, Opens = 0, Session = nil, SessionOpens = 0, QuitAt = 0, QuitNoted = nil}
 
 function FARM.rewireCount()
     local filled, needed = FARM.cageText():match("Power boxes wired:%s*(%d+)%s*/%s*(%d+)")
@@ -15395,57 +16641,142 @@ function FARM.rewireSolve(Puzzle)
     return Solution, steps
 end
 
-function FARM.rewireDrag(Canvas, Puzzle, Solution)
+function FARM.rewireSessions()
+    local ok, Found = pcall(findgc, "mechanic", {session = "number"})
+    local Seen, Ids = {}, {}
+    for _, Entry in ipairs(ok and type(Found) == "table" and Found or {}) do
+        local value = type(Entry) == "table" and Entry.key == "session" and tonumber(Entry.value)
+        if value and not Seen[value] then
+            Seen[value] = true
+            table.insert(Ids, value)
+        end
+    end
+    table.sort(Ids, function(a, b) return a > b end)
+    if Ids[1] then return {Ids[1]} end
+    return Ids
+end
+
+function FARM.rewireRemote()
     local W = FARM.REWIRE
-    W.Busy = true
+    if W.Remote then return W.Remote end
+    local Utils = game:GetService("ReplicatedStorage"):FindFirstChild("SharedUtils")
+    local Network = Utils and Utils:FindFirstChild("Network")
+    local Remote = Network and Network:FindFirstChild("RemoteEvent")
+    if Remote then
+        W.Remote = Remote
+        FARM.debugNote("rewire: found SharedUtils.Network.RemoteEvent, keeping it")
+    end
+    return Remote
+end
+
+function FARM.rewireWaitRemote()
+    local W = FARM.REWIRE
+    local deadline = tick() + W.RemoteWait
+    local Remote = FARM.rewireRemote()
+    while not Remote and tick() < deadline do
+        task.wait(0.25)
+        Remote = FARM.rewireRemote()
+    end
+    return Remote
+end
+
+function FARM.rewireSend(Puzzle, Solution)
+    local W = FARM.REWIRE
+    W.Busy, W.SentAt = true, nil
     task.spawn(function()
         local ok, problem = pcall(function()
-            local function point(cell)
-                local c, r = cell % Puzzle.cols, cell // Puzzle.cols
-                return FARM.cursorPoint(Canvas, Puzzle.Cols[c + 1], Puzzle.Rows[r + 1])
+            local Remote = FARM.rewireWaitRemote()
+            if not Remote then
+                FARM.debugNote(string.format("rewire: SharedUtils.Network.RemoteEvent not found after waiting %d s", W.RemoteWait))
+                return
             end
+            local started = os.clock()
+            local Ids = FARM.rewireSessions()
+            FARM.debugNote(string.format("rewire: session scan took %.0f ms, %d session id(s): %s", (os.clock() - started) * 1000, #Ids, table.concat((function()
+                local Text = {}
+                for _, id in ipairs(Ids) do table.insert(Text, tostring(id)) end
+                return Text
+            end)(), ", ")))
+            if #Ids == 0 then return end
+            W.Session, W.SessionOpens = Ids[1], W.Opens
+            local sent = 0
+            local function random(Range) return Range[1] + math.random() * (Range[2] - Range[1]) end
+            local wait = (W.OpenedAt or 0) + random(W.FirstWait) - tick()
+            if wait > 0 then task.wait(wait) end
             for index = 1, #Puzzle.Pairs do
                 local Path = Solution[index]
-                if not Path or not robloxFocused() then break end
-                mousemoveabs(point(Path[1]))
-                task.wait(W.StepWait * 2)
-                mouse1press()
-                task.wait(W.StepWait)
-                for step = 2, #Path do
-                    local x1, y1 = point(Path[step - 1])
-                    local x2, y2 = point(Path[step])
-                    mousemoveabs(math.floor((x1 + x2) / 2), math.floor((y1 + y2) / 2))
-                    task.wait(W.StepWait / 2)
-                    mousemoveabs(x2, y2)
-                    task.wait(W.StepWait)
+                if not Path or not HYBRID.on() or not FARM.rewirePanel() then
+                    FARM.debugNote(string.format("rewire: stopped before wire %d (%s)", index, not Path and "no path" or not HYBRID.on() and "Hybrid off" or "panel gone"))
+                    break
                 end
-                mouse1release()
-                task.wait(W.PathWait)
+                if index > 1 then task.wait(random(W.FireWait) + random(W.CellWait) * #Path) end
+                for i = 1, math.min(#Ids, W.MaxIds) do
+                    if HYBRID.fire(Remote, "PowerBoxWire", Ids[i], nil, {pair = index, cells = table.clone(Path)}) then sent = sent + 1 end
+                end
+                FARM.debugNote(string.format("rewire: wire %d sent (%d cells: %s), %.2f s after the panel opened", index, #Path, table.concat(Path, ","), tick() - (W.OpenedAt or tick())))
             end
+            FARM.debugNote(string.format("rewire: sent %d wire(s) for %d pair(s)", sent, #Puzzle.Pairs))
+            W.SentAt = tick()
         end)
-        pcall(mouse1release)
-        if not ok then FARM.debugNote("rewire drag error: " .. tostring(problem)) end
+        if not ok then FARM.debugNote("rewire send error: " .. tostring(problem)) end
         W.Busy = false
-        W.DraggedAt = tick()
     end)
+end
+
+function FARM.rewireQuit(reason, force)
+    local R, W = FARM.RUN, FARM.REWIRE
+    if W.Opens == 0 or (R.phase == "rewire" and not force) then return false end
+    if not FARM.rewirePanel() then return false end
+    local t = tick()
+    if t < W.QuitAt then return false end
+    W.QuitAt = t + 0.5
+    local id = W.Session and W.Session + (W.Opens - W.SessionOpens)
+    local Remote = FARM.rewireRemote()
+    if not id or not Remote or not HYBRID.on() then
+        if W.QuitNoted ~= W.Opens then
+            W.QuitNoted = W.Opens
+            FARM.debugNote(string.format("rewire: cannot quit the power box (%s), %s", reason, not id and "no session number yet" or not Remote and "remote not found" or "Hybrid off"))
+        end
+        return false
+    end
+    HYBRID.fire(Remote, "PowerBoxQuit", id)
+    FARM.debugNote(string.format("rewire: quit power box session %d (%s)%s", id, reason, W.Opens == W.SessionOpens and "" or ", number counted from the last scan"))
+    if W.Box and W.Stage ~= "travel" then W.Stage = "travel" end
+    return true
 end
 
 function FARM.runRewire(now, root, camera)
     local R, W = FARM.RUN, FARM.REWIRE
     if not SETTINGS.farmRewire or PLACE_MODE ~= "main" then return false end
+    local function release()
+        if R.phase == "rewire" or (R.phase == "tween" and R.targetKind == "rewire") then R.phase = "pick" end
+        if R.targetKind == "rewire" then R.targetKind = "machine" end
+    end
     local Room = UI.map()
     local Folder = Room and Room:FindFirstChild("PowerBoxes")
     if not Folder then
+        W.Box, W.Stage, W.Warned = nil, nil, false
+        W.Opens, W.Session, W.SessionOpens, W.QuitNoted = 0, nil, 0, nil
+        return false
+    end
+    if not HYBRID.on() then
+        if not W.Warned then
+            W.Warned = true
+            FARM.debugNote("rewire: Rewire floor, but Hybrid Mode support is off, skipping the power boxes")
+            VantaUI:Notify("Rewire", "Hybrid mode is required.", 6)
+        end
+        release()
         W.Box, W.Stage = nil, nil
         return false
     end
+    if not W.Remote then FARM.rewireRemote() end
     local filled, needed = FARM.rewireCount()
     if filled ~= W.Count then
         W.Count = filled
         if filled then FARM.debugNote(string.format("rewire: %d/%d power boxes wired", filled, needed or 0)) end
     end
     local Canvas = FARM.rewirePanel()
-    if W.Busy or (Canvas and W.Stage) then
+    if R.phase == "rewire" and (W.Busy or (Canvas and W.Stage)) then
         FARM.runFreeze(root)
         FARM.runHoldW(false)
         if W.Busy then
@@ -15454,40 +16785,66 @@ function FARM.runRewire(now, root, camera)
         end
     end
     if not (filled and needed) or filled >= needed or FARM.elevatorReopened() then
-        if R.phase == "rewire" then R.phase = "pick" end
+        release()
         W.Box, W.Stage = nil, nil
         return false
     end
-    if R.phase ~= "pick" and R.phase ~= "rewire" then return false end
+    local rewireTween = R.phase == "tween" and R.targetKind == "rewire"
+    if R.phase ~= "pick" and R.phase ~= "rewire" and not rewireTween then return false end
     local p = FARM.runPathPosition(root)
-    if not Canvas then
-        local aura = SETTINGS.farmAvoidAura or R.AvoidMargin
-        for _, Threat in ipairs(FARM.frameThreats(root, now)) do
-            if Threat.Name ~= "Hazard" and FARM.flatDistance(p, Threat.Position) < Threat.Kill + aura + W.Guard then
-                if R.phase == "rewire" then R.phase = "pick" end
-                return false
-            end
-        end
-    end
     if W.Box and (W.Box.Parent == nil or (W.Stage == "travel" and W.Box:GetAttribute("State") ~= "dead")) then
         W.Box, W.Stage = nil, nil
     end
+    if rewireTween then
+        if W.Box and W.Stage == "travel" then return false end
+        release()
+    end
     if not W.Box then
-        local best, bestDistance
+        local aura = SETTINGS.farmAvoidAura or R.AvoidMargin
+        local Threats = FARM.frameThreats(root, now)
+        local best, bestScore, bestDistance, blocked
+        local Seen = {}
         for _, Box in ipairs(Folder:GetChildren()) do
             local Part = Box:FindFirstChild("PromptPart")
             local ok, position = pcall(function() return Part.Position end)
-            if ok and position and Box:GetAttribute("State") == "dead" and not (W.Skip[Box] and now < W.Skip[Box]) then
+            local state = Box:GetAttribute("State")
+            if ok and position then
                 local d = FARM.flatDistance(p, position)
-                if not bestDistance or d < bestDistance then best, bestDistance = Box, d end
+                local score = d + math.abs(position.Y - p.Y) * 2
+                local note = string.format("%.0f %s", d, tostring(state))
+                if state == "dead" and W.Skip[Box] and now < W.Skip[Box] then
+                    note = note .. " skipped"
+                elseif state == "dead" then
+                    local near
+                    for _, Threat in ipairs(Threats) do
+                        if Threat.Name ~= "Hazard" and FARM.flatDistance(position, Threat.Position) < Threat.Kill + aura + W.Guard then near = Threat.Name end
+                    end
+                    if near then
+                        note, blocked = note .. " " .. near .. " near", near
+                    elseif not bestScore or score < bestScore then
+                        best, bestScore, bestDistance = Box, score, d
+                    end
+                end
+                table.insert(Seen, note)
             end
         end
         if not best then
-            if R.phase == "rewire" then R.phase = "pick" end
+            if blocked then
+                release()
+                R.WaitAt = now
+                FARM.runHoldW(false)
+                FARM.setStatus(string.format("Waiting, %s is near the power boxes", blocked))
+                if W.BlockedNote ~= blocked then
+                    W.BlockedNote = blocked
+                    FARM.debugNote(string.format("rewire: every power box left has a twisted near it (%s), waiting [%s]", blocked, table.concat(Seen, ", ")))
+                end
+                return true
+            end
+            release()
             return false
         end
-        W.Box, W.Stage, W.Tries = best, "travel", 0
-        FARM.debugNote(string.format("rewire: going to a power box %.0f studs away", bestDistance))
+        W.Box, W.Stage, W.Tries, W.BlockedNote = best, "travel", 0, nil
+        FARM.debugNote(string.format("rewire: going to a power box %.0f studs away [boxes: %s]", bestDistance, table.concat(Seen, ", ")))
     end
     R.phase = "rewire"
     R.current, R.collect, R.research = nil, nil, nil
@@ -15499,8 +16856,19 @@ function FARM.runRewire(now, root, camera)
     end
     if W.Stage == "travel" then
         if FARM.flatDistance(p, position) > W.Arrive then
-            FARM.setStatus(string.format("Moving to a power box (%d)", math.floor(FARM.flatDistance(p, position))))
-            FARM.stepToward(now, root, camera, position)
+            local flat = Vector3.new(position.X - p.X, 0, position.Z - p.Z)
+            local stop = flat.Magnitude > R.ApproachGap and (position - flat.Unit * R.ApproachGap) or position
+            local floor = FARM.runFloorY(stop.X, math.max(p.Y, position.Y), stop.Z)
+            R.targetKind = "rewire"
+            FARM.runTravelTo(root, Vector3.new(stop.X, position.Y, stop.Z), floor and (floor + R.hipOffset) or (position.Y + R.COLLECT_Y))
+            if not R.goalPos then
+                FARM.debugNote("rewire: the way to this power box is blocked, skipping it")
+                W.Skip[W.Box], W.Box, W.Stage = now + W.SkipFor, nil, nil
+                R.targetKind = "machine"
+                return true
+            end
+            R.phase = "tween"
+            FARM.setStatus("Moving to a power box")
             return true
         end
         W.Stage, W.At = "open", 0
@@ -15509,7 +16877,8 @@ function FARM.runRewire(now, root, camera)
         FARM.runFreeze(root)
         FARM.runHoldW(false)
         if Canvas then
-            W.Stage, W.At = "settle", now + W.Settle
+            W.Opens = W.Opens + 1
+            W.Stage, W.At, W.OpenedAt = "settle", now + W.Settle, tick()
             return true
         end
         if now >= W.At then
@@ -15540,10 +16909,6 @@ function FARM.runRewire(now, root, camera)
             FARM.setStatus("Reading the power box")
             return true
         end
-        if not FARM.cursorReady() then
-            FARM.setStatus("Calibrating the cursor for the power box")
-            return true
-        end
         local Puzzle = FARM.rewireRead(Canvas)
         local Solution, steps
         if Puzzle then Solution, steps = FARM.rewireSolve(Puzzle) end
@@ -15551,10 +16916,11 @@ function FARM.runRewire(now, root, camera)
             FARM.debugNote(string.format("rewire: could not %s the panel (%s), skipping this box", Puzzle and "solve" or "read", Puzzle and string.format("%dx%d, %d pairs, %s steps", Puzzle.cols, Puzzle.rows, #Puzzle.Pairs, tostring(steps)) or "no grid"))
             W.Skip[W.Box], W.Stage = now + W.SkipFor, "done"
             W.At = now + W.DoneWait
+            if FARM.rewireQuit("could not solve", true) then W.Skip[W.Box], W.Box, W.Stage = now + W.SkipFor, nil, nil end
             return true
         end
-        FARM.debugNote(string.format("rewire: solved %dx%d with %d pairs in %d steps, dragging", Puzzle.cols, Puzzle.rows, #Puzzle.Pairs, steps))
-        FARM.rewireDrag(Canvas, Puzzle, Solution)
+        FARM.debugNote(string.format("rewire: solved %dx%d with %d pairs in %d steps, sending the wires", Puzzle.cols, Puzzle.rows, #Puzzle.Pairs, steps))
+        FARM.rewireSend(Puzzle, Solution)
         W.Stage, W.At = "done", now + W.DoneWait
         return true
     end
@@ -15562,8 +16928,9 @@ function FARM.runRewire(now, root, camera)
         FARM.runFreeze(root)
         FARM.runHoldW(false)
         FARM.setStatus("Waiting for the power box to finish")
-        if now >= W.At + (W.DraggedAt and 0 or 2) then
-            FARM.debugNote("rewire: panel still open after the drag, leaving this box")
+        if now >= W.At + (W.SentAt and 0 or 2) then
+            FARM.debugNote("rewire: panel still open after sending the wires, leaving this box")
+            FARM.rewireQuit("panel stayed open", true)
             W.Skip[W.Box], W.Box, W.Stage = now + W.SkipFor, nil, nil
         end
         return true
@@ -15638,7 +17005,7 @@ function FARM.runElevatorOpeningWait(now, root, camera)
     return true
 end
 
-FARM.FLASK = {Every = 0.3, ScanAt = 0, GlassCheck = 1, Cache = {}, List = nil, Target = nil, Skip = {}, Touched = {}, Tries = {}, Guard = 6, GiveUp = 12, Pass = 2.5, PassHeight = 5, Linger = 3, MaxTries = 3, SkipFor = 30, Recheck = 1000, Turn = 4, Heading = nil, LastP = nil, Count = nil}
+FARM.FLASK = {Every = 0.3, ScanAt = 0, GlassCheck = 1, Cache = {}, List = nil, Target = nil, Skip = {}, Touched = {}, Tries = {}, Guard = 6, GiveUp = 12, Pass = 2.5, PassBelow = 1.5, PassAbove = 2.5, Snap = 2, SnapNear = 3, Linger = 3, MaxTries = 3, SkipFor = 30, Recheck = 1000, Turn = 4, Heading = nil, LastP = nil, Count = nil}
 
 function FARM.flaskList()
     local F = FARM.FLASK
@@ -15685,7 +17052,7 @@ function FARM.experimentFloorOver()
     local R, now = FARM.RUN, tick()
     if not rawequal(R.ExperimentRoom, Room) or now >= (R.ExperimentAt or 0) then
         R.ExperimentRoom, R.ExperimentAt = Room, now + 2
-        R.ExperimentFloor = (Room:FindFirstChild("CageCaptureSites") or Room:FindFirstChild("PacOrbs")) ~= nil
+        R.ExperimentFloor = (Room:FindFirstChild("CageCaptureSites") or Room:FindFirstChild("PacOrbs") or Room:FindFirstChild("PowerBoxes")) ~= nil
     end
     if not R.ExperimentFloor then return false end
     return FARM.elevatorReopened()
@@ -15705,6 +17072,7 @@ function FARM.runExperimentExit(now, root)
     end
     R.current, R.collect, R.research = nil, nil, nil
     FARM.CAGE.Site, FARM.CAGE.Lure, FARM.FLASK.Target, FARM.PILLOW.Target = nil, nil, nil, nil
+    FARM.REWIRE.Box, FARM.REWIRE.Stage = nil, nil
     FARM.runTravelTo(root, base.Position, base.Position.Y + 3)
     R.phase = "toElevator"
     FARM.setStatus("Experiment over, going straight to the elevator")
@@ -15763,7 +17131,8 @@ function FARM.runFlask(now, root, camera)
     for _, Entry in ipairs(List) do
         Present[Entry.Key] = true
         local touched = F.Touched[Entry.Key]
-        if not (touched and now - touched < F.Linger) and FARM.flatDistance(p, Entry.Position) < F.Pass and math.abs(Entry.Position.Y - p.Y) < F.PassHeight then
+        local height = Entry.Position.Y - p.Y
+        if not (touched and now - touched < F.Linger) and FARM.flatDistance(p, Entry.Position) < F.Pass and height > -R.hipOffset - F.PassBelow and height < F.PassAbove then
             F.Touched[Entry.Key] = now
             F.Tries[Entry.Key] = (F.Tries[Entry.Key] or 0) + 1
         end
@@ -15799,7 +17168,14 @@ function FARM.runFlask(now, root, camera)
                 if not best or value < score then best, score = Entry, value end
             end
         end
-        if best then Target = {Model = best.Model, Key = best.Key, Position = best.Position, Since = now} end
+        if best then
+            if not best.StandY then
+                local ground = FARM.runGroundY(best.Position.X, best.Position.Y + R.hipOffset, best.Position.Z, 0)
+                best.StandY = ground or best.Position.Y + 2
+            end
+            Target = {Model = best.Model, Key = best.Key, Position = best.Position, StandY = best.StandY, Since = now, StartY = p.Y, Total = FARM.flatDistance(p, best.Position)}
+            if math.abs(best.StandY - p.Y) > F.Snap then FARM.debugNote(string.format("flask target at %.0f, %.0f, %.0f: %.0f studs away, %.1f studs %s you", best.Position.X, best.Position.Y, best.Position.Z, Target.Total, math.abs(best.StandY - p.Y), best.StandY > p.Y and "above" or "below")) end
+        end
     end
     F.Target = Target
     if not Target then
@@ -15809,7 +17185,21 @@ function FARM.runFlask(now, root, camera)
     R.phase = "flask"
     R.current, R.collect, R.research = nil, nil, nil
     FARM.setStatus(string.format("Collecting Ichor flasks (%d left, %s)", #List, FARM.cageText()))
-    if FARM.stepToward(now, root, camera, Vector3.new(Target.Position.X, p.Y, Target.Position.Z)) then
+    local goalY = Target.StandY
+    local left = FARM.flatDistance(p, Target.Position)
+    if left <= F.SnapNear and math.abs(p.Y - goalY) > F.Snap then
+        if not Target.Snapped then FARM.debugNote(string.format("flask: moving %s %.1f studs to its level (Y %.1f -> %.1f)", goalY > p.Y and "up" or "down", math.abs(goalY - p.Y), p.Y, goalY)) end
+        Target.Snapped = true
+        local spot = Vector3.new(p.X, goalY, p.Z)
+        FARM.setRootPosition(root, spot)
+        R.TravelLast, R.TravelLastAt = spot, tick()
+        return true
+    end
+    local total = Target.Total or 0
+    local t = total > 0 and math.clamp(1 - left / total, 0, 1) or 1
+    local y = Target.StartY + (goalY - Target.StartY) * t
+    local reach = goalY > Target.StartY + 2 and math.max(y - p.Y, 0) or 0
+    if FARM.stepToward(now, root, camera, Vector3.new(Target.Position.X, p.Y, Target.Position.Z), nil, nil, reach) then
         F.Touched[Target.Key] = now
         F.Tries[Target.Key] = (F.Tries[Target.Key] or 0) + 1
         F.Target = nil
@@ -15817,7 +17207,7 @@ function FARM.runFlask(now, root, camera)
     return true
 end
 
-FARM.PILLOW = {Every = 0.3, ScanAt = 0, Below = 45, FinishAt = 0.85, FinishLeft = 20, Stale = 10, Land = 0.5, List = nil, Count = nil, Left = nil, Room = nil, Ready = {}, Target = nil, Touched = {}, Tries = {}, Skip = {}, Pass = 3, PassHeight = 3, Snap = 2, Linger = 2, MaxTries = 3, GiveUp = 15, SkipFor = 20, Guard = 6, Char = nil}
+FARM.PILLOW = {Every = 0.3, ScanAt = 0, Below = 45, FinishAt = 0.85, FinishLeft = 20, Stale = 10, Land = 0.5, List = nil, Count = nil, Left = nil, Room = nil, Ready = {}, Target = nil, Touched = {}, Tries = {}, Skip = {}, Pass = 3, PassHeight = 3, Snap = 2, Linger = 6, MaxTries = 3, GiveUp = 15, SkipFor = 20, Guard = 6, LeaveFor = 4, Char = nil}
 
 function FARM.pillowClock()
     local P = FARM.PILLOW
@@ -15840,7 +17230,7 @@ function FARM.pillowList()
     local P = FARM.PILLOW
     local Room = UI.map()
     local key = Room and tostring(Room.Address)
-    if key ~= P.Room then P.Room, P.Ready, P.Touched, P.Tries, P.Skip, P.Target = key, {}, {}, {}, {}, nil end
+    if key ~= P.Room then P.Room, P.Ready, P.Touched, P.Tries, P.Skip, P.Target, P.Committed = key, {}, {}, {}, {}, nil, nil end
     local Folder = Room and Room:FindFirstChild("StarPillows")
     if not Folder then return nil end
     local clock = os.time()
@@ -15873,7 +17263,15 @@ function FARM.pillowNeeded(now)
     if now >= P.ScanAt then
         P.ScanAt = now + P.Every
         P.Left = FARM.pillowClock()
-        P.List = P.Left and P.Left < P.Below and P.Left > -P.Stale and FARM.pillowList() or nil
+        local timed = P.Left and P.Left < P.Below and P.Left > -P.Stale
+        P.List = (timed or P.Committed) and FARM.pillowList() or nil
+        if P.Committed and not timed and P.List and #P.List > 0 and not P.ClockGoneNoted then
+            P.ClockGoneNoted = true
+            FARM.debugNote(string.format("astro clock %s, still going for the %d star pillows", P.Left and string.format("at %ds", math.ceil(P.Left)) or "gone", #P.List))
+        end
+        if P.Committed and (not P.List or #P.List == 0) then
+            P.Committed, P.ClockGoneNoted = nil, nil
+        end
         local count = P.List and #P.List or nil
         if count ~= P.Count then
             if count and count > 0 and not P.Count then FARM.debugNote(string.format("astro clock at %ds, %d star pillows out", math.ceil(P.Left), count)) end
@@ -15887,7 +17285,7 @@ end
 function FARM.pillowSafe(position, Threats)
     local aura = SETTINGS.farmAvoidAura or FARM.RUN.AvoidMargin
     for _, Threat in ipairs(Threats) do
-        if Threat.Name ~= "Hazard" and FARM.flatDistance(position, Threat.Position) < Threat.Kill + aura + FARM.PILLOW.Guard then return false end
+        if Threat.Name ~= "Hazard" and Threat.Name ~= MONSTER_INFO.AstroMonster.name and FARM.flatDistance(position, Threat.Position) < Threat.Kill + aura + FARM.PILLOW.Guard then return false end
     end
     return true
 end
@@ -15914,7 +17312,7 @@ function FARM.runPillow(now, root, camera)
     local R, P = FARM.RUN, FARM.PILLOW
     if R.phase ~= "pick" and R.phase ~= "pillow" then return false end
     if not FARM.pillowNeeded(now) or FARM.elevatorReopened() then
-        P.Target = nil
+        P.Target, P.Committed, P.ClockGoneNoted = nil, nil, nil
         if R.phase == "pillow" then R.phase = "pick" end
         return false
     end
@@ -15940,7 +17338,11 @@ function FARM.runPillow(now, root, camera)
         end
         Target = nil
     end
-    if Target and now - Target.Since > P.GiveUp then
+    if Target then
+        if Target.LastAt and now - Target.LastAt < 0.5 then Target.Spent = (Target.Spent or 0) + (now - Target.LastAt) end
+        Target.LastAt = now
+    end
+    if Target and (Target.Spent or 0) > P.GiveUp then
         P.Skip[Target.Key] = now + P.SkipFor
         FARM.debugNote(string.format("star pillow at %.0f, %.0f, %.0f not reached in %ds, skipping it for %ds", Target.Position.X, Target.Position.Y, Target.Position.Z, P.GiveUp, P.SkipFor))
         Target = nil
@@ -15949,18 +17351,24 @@ function FARM.runPillow(now, root, camera)
     if not Target then
         local best = FARM.pillowBest(now, p, Threats)
         if best then
-            Target = {Key = best.Key, Position = best.Position, Since = now, StartY = p.Y, Total = FARM.flatDistance(p, best.Position)}
+            Target = {Key = best.Key, Position = best.Position, Since = now, LastAt = now, Spent = 0, StartY = p.Y, Total = FARM.flatDistance(p, best.Position)}
             FARM.debugNote(string.format("star pillow target at %.0f, %.0f, %.0f: %.0f studs away, %.1f studs %s you", best.Position.X, best.Position.Y, best.Position.Z, Target.Total, math.abs(best.Position.Y - p.Y), best.Position.Y > p.Y and "above" or "below"))
         end
     end
     P.Target = Target
     if not Target then
+        local open = false
+        for _, Entry in ipairs(List) do
+            if not (P.Skip[Entry.Key] and now < P.Skip[Entry.Key]) then open = true end
+        end
+        if not open then P.Committed, P.ClockGoneNoted = nil, nil end
         if R.phase == "pillow" then R.phase = "pick" end
         return false
     end
+    P.Committed = true
     R.phase = "pillow"
     R.current, R.collect, R.research = nil, nil, nil
-    FARM.setStatus(string.format("Astro clock %ds, collecting star pillows (%d left)", math.max(math.ceil(P.Left or 0), 0), #List))
+    FARM.setStatus(P.Left and string.format("Astro clock %ds, collecting star pillows (%d left)", math.max(math.ceil(P.Left), 0), #List) or string.format("Collecting star pillows (%d left)", #List))
     local goalY = Target.Position.Y
     local left = FARM.flatDistance(p, Target.Position)
     if left <= P.Pass and math.abs(p.Y - goalY) > P.Snap then
@@ -16606,7 +18014,6 @@ function FARM.runUpdate(now)
     if FARM.runExperimentExit(now, root) then return end
     if FARM.runElevatorOpeningWait(now, root, camera) then return end
     if FARM.runCage(now, root, camera) then return end
-    if FARM.runRewire(now, root, camera) then return end
 
     local researching = R.phase == "research" and R.research
     local hidingFor = (R.phase == "dive" or R.phase == "hide") and R.hideIgnore
@@ -16623,10 +18030,12 @@ function FARM.runUpdate(now)
         return FARM.flatDistance(root.Position, R.current.prompt.Position) < R.MachineCover
     end)) == true
     local crowded, touched = false, false
-    local traveling = R.TravelPhases[R.phase] or researching
+    local rewireTravel = R.phase == "tween" and R.targetKind == "rewire" and FARM.REWIRE.Stage == "travel" and FARM.REWIRE.Box ~= nil
+    local traveling = R.TravelPhases[R.phase] or researching or rewireTravel
     if traveling then
         local p = root.Position
         local okGoal, goal = pcall(function()
+            if rewireTravel then return FARM.REWIRE.Box.PromptPart.Position end
             if R.phase == "flask" and FARM.FLASK.Target then return FARM.FLASK.Target.Position end
             if R.phase == "pillow" and FARM.PILLOW.Target then return FARM.PILLOW.Target.Position end
             return R.collect and R.collect.prompt.Position
@@ -16638,7 +18047,7 @@ function FARM.runUpdate(now)
                     crowded = Threat.Name .. " touched the avoid aura"
                     touched = true
                 end
-                if goal and FARM.flatDistance(goal, Threat.Position) < R.ItemGuard then crowded = Threat.Name .. " is near the " .. (not R.collect and "Ichor flask" or (R.collect.kind == "capsule" and "Research Capsule" or tostring(R.collect.name))) end
+                if goal and FARM.flatDistance(goal, Threat.Position) < R.ItemGuard then crowded = Threat.Name .. " is near the " .. (rewireTravel and "power box" or not R.collect and "Ichor flask" or (R.collect.kind == "capsule" and "Research Capsule" or tostring(R.collect.name))) end
             end
         end
     end
@@ -16649,6 +18058,7 @@ function FARM.runUpdate(now)
     local farChase = not danger and traveling and not standing and not waiting and not nearMachine and not crowded
     if (chasing or touched or (panic and now >= R.PanicGraceUntil)) and not hiding and not grabbing and not farChase and R.phase ~= "sacrifice" and not FARM.runSafeInElevator(character) then
         FARM.runRmb(false)
+        FARM.rewireQuit("twisted near", true)
         if R.current and FARM.runEngagedBy(R.current) == LocalPlayer.Name then
             R.leaveAt = 0
             FARM.runLeaveMachine(now)
@@ -16702,6 +18112,7 @@ function FARM.runUpdate(now)
         local tendril = FARM.runHazardNear(root.Position, now, nil, R.current ~= nil or R.collect ~= nil and R.collect.kind ~= "rodger")
         if tendril then
             FARM.runRmb(false)
+            FARM.rewireQuit("hazard near", true)
             if R.current and FARM.runEngagedBy(R.current) == LocalPlayer.Name then
                 R.leaveAt = 0
                 FARM.runLeaveMachine(now)
@@ -16763,6 +18174,7 @@ function FARM.runUpdate(now)
     if R.phase == "dive" then
         FARM.runCollide(false)
         FARM.runFreeze(root)
+        R.HideTrack = nil
         local DiveStat = R.DiveStat
         if DiveStat then
             if DiveStat.Machine and not DiveStat.Released then
@@ -16791,6 +18203,17 @@ function FARM.runUpdate(now)
             end
             p = real
         end
+        local Wrote = R.DiveWrote
+        R.DiveWrote = nil
+        if Wrote and now - Wrote.At <= 3 then
+            local pulled = FARM.flatDistance(real, Wrote.Position)
+            if pulled > R.SnapBack then
+                FARM.debugNote(string.format("pulled back %.0f studs while escaping (anti-cheat or the game moved you), now at (%.1f, %.1f, %.1f), picking a new way", pulled, real.X, real.Y, real.Z))
+                R.Cover, R.CoverSpot, R.HopLabel = nil, nil, nil
+                R.CoverAt = 0
+                p = real
+            end
+        end
         if not R.Cover and now >= R.CoverAt then
             R.CoverAt = now + R.CoverRescan
             R.Cover, R.CoverSpot = FARM.runFindCover(root, FARM.runCoverThreats(root), nil, R.CoverReach, 0)
@@ -16808,39 +18231,98 @@ function FARM.runUpdate(now)
             away = away.Magnitude > 0.1 and away.Unit or Vector3.new(1, 0, 0)
             local step = FARM.stepLength(now)
             local probe = math.max(step, 3)
-            local direction, standY
+            local climb = math.max(step, R.SinkMax + 1)
+            local function floorUnder(x, y, z)
+                local ok, hitY = pcall(function()
+                    local hit = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, -(R.hipOffset + 3), 0))
+                    return hit and hit.Position.Y
+                end)
+                return ok and type(hitY) == "number" and hitY or nil
+            end
+            local refY = p.Y
+            local standFix = FARM.sunkStand(p, R.HideSink)
+            local sunk = standFix ~= nil
+            if sunk then
+                refY = standFix
+                if now >= (R.SunkNoteAt or 0) then
+                    R.SunkNoteAt = now + 5
+                    FARM.debugNote(string.format("escape: you are %.1f studs under the floor (height %.1f, collision is off), climbing back onto it", standFix - p.Y, standFix))
+                end
+            else
+                local feetY = floorUnder(p.X, p.Y, p.Z)
+                local gap = feetY and p.Y - feetY - R.hipOffset
+                if gap and gap >= -R.HideSink and gap <= R.SinkMax then R.DiveFloorY, R.DiveFloorSpot = p.Y, p end
+            end
+            local direction, standY, standAt
             for _, turn in ipairs({0, 35, -35, 70, -70, 105, -105}) do
                 local angle = math.rad(turn)
                 local c, sn = math.cos(angle), math.sin(angle)
                 local d = Vector3.new(away.X * c - away.Z * sn, 0, away.X * sn + away.Z * c)
-                local floor = FARM.runFloorY(p.X + d.X * probe, p.Y, p.Z + d.Z * probe)
-                if floor and math.abs(floor + R.hipOffset - p.Y) <= 3 then
+                local floor = FARM.runFloorY(p.X + d.X * probe, refY, p.Z + d.Z * probe)
+                if floor and math.abs(floor + R.hipOffset - refY) <= 3 then
                     direction, standY = d, floor + R.hipOffset
+                    standAt = Vector3.new(p.X + d.X * probe, standY, p.Z + d.Z * probe)
                     break
                 end
             end
             if not direction then
-                local okRay, under = pcall(function()
-                    return workspace:Raycast(p, Vector3.new(0, -(R.hipOffset + 3), 0))
-                end)
-                if not (okRay and under) then
-                    direction, standY = away, p.Y
-                    if now >= (R.BlindBackAt or 0) then
-                        R.BlindBackAt = now + 5
-                        FARM.debugNote("no cover in reach and raycasts see no floor at all, backing away at the current height")
+                for _, turn in ipairs({0, 35, -35, 70, -70, 105, -105}) do
+                    local angle = math.rad(turn)
+                    local c, sn = math.cos(angle), math.sin(angle)
+                    local d = Vector3.new(away.X * c - away.Z * sn, 0, away.X * sn + away.Z * c)
+                    local stand = FARM.runGroundY(p.X + d.X * probe, refY, p.Z + d.Z * probe)
+                    if stand and math.abs(stand - refY) <= 3 then
+                        direction, standY = d, stand
+                        standAt = Vector3.new(p.X + d.X * probe, stand, p.Z + d.Z * probe)
+                        if now >= (R.LowBackAt or 0) then
+                            R.LowBackAt = now + 5
+                            FARM.debugNote("no cover in reach and the floor probe from above hit cover geometry, backing away on the ground found from feet height")
+                        end
+                        break
+                    end
+                end
+            end
+            local holdY
+            if not direction then
+                local underY = floorUnder(p.X, refY, p.Z)
+                if underY then
+                    holdY = underY + R.hipOffset
+                else
+                    local Spot = R.DiveFloorSpot
+                    local spotFloor = Spot and FARM.runFloorY(Spot.X, Spot.Y, Spot.Z)
+                    if spotFloor and FARM.flatDistance(p, Spot) > 1 then
+                        local back = Vector3.new(Spot.X - p.X, 0, Spot.Z - p.Z)
+                        direction, standY = back.Unit, Spot.Y
+                        if now >= (R.BlindBackAt or 0) then
+                            R.BlindBackAt = now + 5
+                            FARM.debugNote(string.format("escape: no floor under you, moving back to the last spot with floor %.0f studs away instead of backing over the edge", FARM.flatDistance(p, Spot)))
+                        end
+                    elseif spotFloor then
+                        holdY = Spot.Y
+                    else
+                        direction, standY = away, R.DiveFloorY or refY
+                        if now >= (R.BlindBackAt or 0) then
+                            R.BlindBackAt = now + 5
+                            FARM.debugNote(string.format("no cover in reach and raycasts see no floor at all (Roblox minimized?), backing away at the last floor height %.1f", standY))
+                        end
                     end
                 end
             end
             if not direction then
                 FARM.runHoldW(false)
+                local stay = Vector3.new(p.X, p.Y + math.clamp(holdY - p.Y, -climb, climb), p.Z)
+                FARM.setRootPosition(root, stay)
+                R.DiveWrote = {Position = stay, At = now}
                 FARM.setStatus("No cover in reach and no floor to back away on, staying put")
                 return
             end
+            if standAt then R.DiveFloorY, R.DiveFloorSpot = standY, standAt end
             direction = FARM.runSteer(root, direction, now)
             FARM.runHoldW(true)
             FARM.runLook(camera, root, p + direction * 10)
-            local target = Vector3.new(p.X + direction.X * step, standY, p.Z + direction.Z * step)
+            local target = Vector3.new(p.X + direction.X * step, p.Y + math.clamp(standY - p.Y, -climb, climb), p.Z + direction.Z * step)
             FARM.setRootPosition(root, target)
+            R.DiveWrote = {Position = target, At = now}
             R.TravelLast, R.TravelLastAt = target, tick()
             FARM.setStatus("No cover in reach, moving away")
             return
@@ -16878,6 +18360,7 @@ function FARM.runUpdate(now)
         local y = p.Y + math.clamp(target.Y - p.Y, -step, step)
         local written = Vector3.new(p.X + direction.X * step, y, p.Z + direction.Z * step)
         FARM.setRootPosition(root, written)
+        R.DiveWrote = {Position = written, At = now}
         if DiveStat then DiveStat.Wrote = written end
         FARM.setStatus(R.HopLabel and ("Sneaking through cover to " .. R.HopLabel) or "Twisted near, going into cover")
         return
@@ -16887,10 +18370,36 @@ function FARM.runUpdate(now)
         FARM.runCollide(false)
         FARM.runFreeze(root)
         local p = root.Position
+        R.DiveWrote = nil
+        local Track = R.HideTrack
+        R.HideTrack = nil
+        if Track and now - Track.At <= 3 and FARM.flatDistance(p, Track.Wrote) > R.SnapBack and FARM.flatDistance(p, Track.P) > R.SnapBack then
+            local Pullers = FARM.runCoverThreats(root)
+            if #Pullers > 0 then
+                local nearest = FARM.runNearestThreat(p, Pullers)
+                FARM.debugNote(string.format("pulled back %.0f studs out of %s (anti-cheat or the game moved you) to (%.1f, %.1f, %.1f), nearest twisted %.0f studs away, escaping again", FARM.flatDistance(p, Track.Wrote), R.Cover and "cover" or "the hiding spot", p.X, p.Y, p.Z, nearest and FARM.flatDistance(p, nearest) or -1))
+                FARM.runDive(root, now, "Pulled back out of hiding, escaping again")
+                return
+            end
+            FARM.debugNote(string.format("pulled back %.0f studs out of hiding, no twisted near, staying here", FARM.flatDistance(p, Track.Wrote)))
+            R.Cover, R.CoverSpot, R.HopLabel = nil, nil, nil
+            R.HideHold = p
+        end
         if not R.HideHold or FARM.flatDistance(p, R.HideHold) > R.FallCatch or p.Y > R.HideHold.Y then R.HideHold = p end
         if not R.Cover and R.HideHold.Y - p.Y > R.FallCatch then FARM.noteFall(p, R.HideHold, R.phase) end
         local hold = R.Cover or R.HideHold
+        local standFix = FARM.sunkStand(hold, R.HideSink)
+        if standFix then
+            local lifted = Vector3.new(hold.X, hold.Y + math.min(standFix - hold.Y, R.SinkMax + 1), hold.Z)
+            if now >= (R.SunkHideAt or 0) then
+                R.SunkHideAt = now + 5
+                FARM.debugNote(string.format("hiding %.1f studs under the floor at (%.1f, %.1f, %.1f), the anti-cheat fly check drains there, lifting back to the floor height %.1f", standFix - hold.Y, hold.X, hold.Y, hold.Z, standFix))
+            end
+            if R.Cover then R.Cover = lifted else R.HideHold = lifted end
+            hold = lifted
+        end
         FARM.setRootPosition(root, hold)
+        R.HideTrack = {Wrote = hold, P = p, At = now}
         if R.Cover then FARM.sealPosition(root, hold) end
 
         local coverOk, coverWhy = true, nil
@@ -16939,6 +18448,16 @@ function FARM.runUpdate(now)
         end
 
         local Threats = FARM.runCoverThreats(root)
+        if not R.Cover and #Threats > 0 and (chasing or seen or panic) then
+            if now >= (R.OpenHideNoteAt or 0) then
+                R.OpenHideNoteAt = now + 5
+                FARM.debugNote(string.format("standing in the open with no cover and %s, escaping again", chasing and tostring(R.ChaseWhy) or (panic and "a twisted is close" or "a twisted can see you")))
+            end
+            R.CoverAt = 0
+            R.phase = "dive"
+            FARM.setStatus("Not hidden, escaping again")
+            return
+        end
         if now >= (R.CamperAt or 0) then
             R.CamperAt = now + R.WatcherEvery
             local goal = FARM.runHopGoal(root, character)
@@ -17167,20 +18686,40 @@ function FARM.runUpdate(now)
         local cur, req, valid = FARM.runFill(R.current)
         finishing = valid and req > 0 and cur / req >= FARM.PILLOW.FinishAt
     end
-    if R.current and not finishing and (R.phase == "tween" or R.phase == "aim" or R.phase == "working") and FARM.pillowOpen(now, root) then
+    local itemWalk = R.collect ~= nil and R.phase == "tween" and R.targetKind ~= "buy"
+    if (R.current or itemWalk) and not finishing and (R.phase == "tween" or R.phase == "aim" or R.phase == "working") and FARM.pillowOpen(now, root) then
         FARM.runRmb(false)
         FARM.runHoldW(false)
         FARM.runStopTravel()
-        if R.phase == "working" then FARM.runLeaveMachine(tick()) end
+        if R.phase == "working" or R.phase == "aim" then
+            R.leaveAt = 0
+            FARM.runLeaveMachine(tick())
+            R.PillowLeaveUntil = now + FARM.PILLOW.LeaveFor
+        end
+        local leaving = itemWalk and not R.current and ("the walk to " .. tostring(R.collect.name or "an item")) or "the machine"
         R.current = nil
+        R.collect = nil
         R.phase = "pick"
-        FARM.debugNote(string.format("astro clock at %ds with %d star pillows out, leaving the machine to collect them", math.ceil(FARM.PILLOW.Left or 0), FARM.PILLOW.Count or 0))
+        FARM.debugNote(string.format("astro clock at %ds with %d star pillows out, leaving %s to collect them", math.ceil(FARM.PILLOW.Left or 0), FARM.PILLOW.Count or 0, leaving))
         FARM.setStatus("Astro clock running out, going for star pillows")
         return
     end
 
+    if R.PillowLeaveUntil then
+        if now >= R.PillowLeaveUntil then
+            if STAMINA.onMachine(tick()) then FARM.debugNote("still on a machine " .. FARM.PILLOW.LeaveFor .. " s after leaving it for star pillows") end
+            R.PillowLeaveUntil = nil
+        elseif STAMINA.onMachine(tick()) then
+            FARM.runLeaveDecoding(tick())
+        else
+            FARM.debugNote("left the machine for star pillows")
+            R.PillowLeaveUntil = nil
+        end
+    end
+
     if FARM.runPillow(now, root, camera) then return end
 
+    if FARM.runRewire(now, root, camera) then return end
     if FARM.runFlask(now, root, camera) then return end
 
     if R.phase == "pick" then
@@ -17200,7 +18739,7 @@ function FARM.runUpdate(now)
             R.current = nil
             R.sacrificeY = root.Position.Y
             R.phase = "sacrifice"
-            FARM.setStatus(FARM.MASTERY.passiveDeath() and "Mastery: getting hit for the passive ability" or (FARM.MASTERY.runState == "done" and SETTINGS.masteryEnd and "Mastery done, ending the run" or ("Floor limit reached (" .. FARM.currentFloor() .. ")")))
+            FARM.setStatus(FARM.MASTERY.passiveDeath() and "Mastery: getting hit for the passive ability" or (FARM.MASTERY.runState == "done" and SETTINGS.masteryEnd and "Mastery done, ending the run" or (SETTINGS.farmDyleOnly and "Dyle's Floor beaten, ending the run" or ("Floor limit reached (" .. FARM.currentFloor() .. ")"))))
             return
         end
 
@@ -17213,10 +18752,22 @@ function FARM.runUpdate(now)
             return
         end
 
+        if FARM.dandySlotHit(now, root, character) then
+            R.current = nil
+            R.sacrificeY = root.Position.Y
+            R.hurtFrom = FARM.health()
+            R.SlotHit = now
+            R.phase = "sacrifice"
+            FARM.debugNote("bag full of heals with no slot for Dandy, taking one hit from a non-lethal twisted to use a heal")
+            FARM.setStatus("Freeing a slot for Dandy, taking one hit")
+            return
+        end
+
         if FARM.MASTERY.needHit(now, character) then
             R.current = nil
             R.sacrificeY = root.Position.Y
             R.hurtFrom = FARM.health()
+            R.SlotHit = nil
             R.phase = "sacrifice"
             FARM.setStatus("Mastery: inventory full of heals, taking a hit")
             return
@@ -17496,7 +19047,7 @@ function FARM.runUpdate(now)
         local distance = flat.Magnitude
         local total = Vector3.new(R.goalPos.X - R.travelStart.X, 0, R.goalPos.Z - R.travelStart.Z).Magnitude
         local collecting = R.phase == "tween" and R.targetKind ~= "machine" and R.collect ~= nil
-        local radius = (R.phase == "toElevator") and R.ELEV_ARRIVE or (collecting and (R.targetKind == "buy" and R.BUY_ARRIVE or R.COLLECT_ARRIVE)) or R.ARRIVE
+        local radius = (R.phase == "toElevator") and R.ELEV_ARRIVE or ((collecting or R.targetKind == "rewire") and (R.targetKind == "buy" and R.BUY_ARRIVE or R.COLLECT_ARRIVE)) or R.ARRIVE
 
         if distance <= radius then
             if FARM.Debug.Enabled and R.travelAt then
@@ -17524,6 +19075,14 @@ function FARM.runUpdate(now)
                 R.collectTries = 0
                 R.at = now
                 R.collectDeadline = now + R.COLLECT_GRACE
+                return
+            end
+
+            if R.targetKind == "rewire" then
+                R.targetKind = "machine"
+                FARM.runFreeze(root)
+                R.phase = "rewire"
+                if FARM.REWIRE.Stage == "travel" then FARM.REWIRE.Stage, FARM.REWIRE.At = "open", 0 end
                 return
             end
 
@@ -17761,8 +19320,21 @@ function FARM.runUpdate(now)
         local health = FARM.health()
         local hit = health ~= nil and health < R.hurtFrom
         local monster = FARM.runNearestTwisted(root, true)
-        if hit or not monster or not FARM.MASTERY.itemMode() then
-            if not hit then FARM.MASTERY.hitBlockUntil = now + 10 end
+        local lethal = R.SlotHit and FARM.lethalNear(root, FARM.SLOT_HIT.LethalRange)
+        local late = R.SlotHit and now - R.SlotHit > FARM.SLOT_HIT.Timeout
+        if hit or not monster or lethal or late or not (FARM.MASTERY.itemMode() or R.SlotHit) then
+            if R.SlotHit then
+                if hit then
+                    R.SlotHeal = true
+                    FARM.debugNote("slot hit taken, using a heal to free the slot")
+                else
+                    FARM.SLOT_HIT.BlockUntil = now + FARM.SLOT_HIT.Block
+                    FARM.debugNote(string.format("slot hit stopped (%s), trying again in %d s", lethal and (lethal .. " is near") or (late and "no hit in time" or "no twisted"), FARM.SLOT_HIT.Block))
+                end
+                R.SlotHit = nil
+            elseif not hit then
+                FARM.MASTERY.hitBlockUntil = now + 10
+            end
             R.hurtFrom = nil
             FARM.runHoldW(false)
             if R.noCollide then
@@ -17775,6 +19347,12 @@ function FARM.runUpdate(now)
 
     if R.phase == "sacrifice" then
         local monster, part = FARM.runNearestTwisted(root, R.hurtFrom ~= nil or FARM.MASTERY.passiveDeath())
+        if not part and not R.hurtFrom and not FARM.floorLimitTwisted() then
+            FARM.runHoldW(false)
+            if R.noCollide then FARM.runCollide(true) end
+            R.phase = "pick"
+            return
+        end
         if not part then
             FARM.runHalt()
             FARM.setStatus((FARM.MASTERY.runState == "done" and SETTINGS.masteryEnd and "Mastery done" or "Floor limit reached") .. ", no twisted found")
@@ -17786,7 +19364,7 @@ function FARM.runUpdate(now)
         local flat = Vector3.new(target.X - p.X, 0, target.Z - p.Z)
         local distance = flat.Magnitude
 
-        FARM.setStatus(string.format("%s, walking into %s (%d)", R.hurtFrom and "Mastery: taking a hit" or (FARM.MASTERY.passiveDeath() and "Mastery: passive ability" or (FARM.MASTERY.runState == "done" and SETTINGS.masteryEnd and "Mastery done" or "Floor limit reached")), monster.Name, math.floor(distance)))
+        FARM.setStatus(string.format("%s, walking into %s (%d)", R.SlotHit and "Freeing a slot for Dandy" or R.hurtFrom and "Mastery: taking a hit" or (FARM.MASTERY.passiveDeath() and "Mastery: passive ability" or (FARM.MASTERY.runState == "done" and SETTINGS.masteryEnd and "Mastery done" or "Floor limit reached")), monster.Name, math.floor(distance)))
         FARM.runLook(camera, root, target)
         FARM.runHoldW(true)
 
@@ -17809,6 +19387,7 @@ function FARM.runUpdate(now)
 
     if R.phase == "waitFloor" then
         FARM.runRmb(false)
+        if FARM.elevatorWrong(now, root) then return end
         if FARM.runSafeInElevator(character) then FARM.promptHookPrepare() end
         for _, machine in ipairs(FARM.runMachines()) do
             if not FARM.runDone(machine) then
@@ -18010,6 +19589,7 @@ function FARM.runUpdate(now)
     end
 
     if R.phase == "aim" then
+        if FARM.runSquirmChannel(now, character, root) then return end
         local fired = FARM.firePrompt(R.current.prompt)
         if fired == "busy" then return end
         if fired then
@@ -18169,6 +19749,7 @@ function FARM.fireNative(Part, Given)
     else
         N.Fails = N.Fails + 1
         N.WaitUntil = now + (N.Fails >= N.Limit and N.Rest or N.Gap)
+        if N.Fails == SETTINGS.watchdogPromptFails then WDOG.signal("restart", "fireproximityprompt failed " .. N.Fails .. " times in a row") end
         FARM.debugNote(string.format("native fireproximityprompt failed on %s: %s (%d in a row, next try in %.0f s)", Part.Name, tostring(result), N.Fails, N.WaitUntil - now))
         if N.Fails == N.Limit then VantaUI:Notify("Proximity Prompts", "Matcha's fireproximityprompt keeps failing, waiting " .. N.Rest .. " s before trying again.", 6) end
     end
@@ -18620,9 +20201,30 @@ function TOON.freeSlot(char)
     return false
 end
 
+function TOON.solo()
+    local Players = Workspace:FindFirstChild("InGamePlayers")
+    return Players ~= nil and #Players:GetChildren() == 1
+end
+
+function TOON.guarded(char)
+    local okKey, key = pcall(function() return tostring(char.Address) end)
+    if not okKey then return true end
+    if not TOON.GuardHolder or TOON.GuardHolder.Key ~= key then TOON.GuardHolder = {Key = key, Address = tonumber(key)} end
+    local Holder = TOON.GuardHolder
+    Holder.Model = char
+    local by = FARM.attrRead(Holder, char, "GuardedBy", Holder.Address)
+    return type(by) == "string" and by ~= ""
+end
+
 function TOON.ready(char, Rule)
     if not (char.Parent and char.Parent.Name == "InGamePlayers") then return false end
     if TOON.inElevator(char) then return false end
+    if Rule.solo and not TOON.solo() then return false end
+    if Rule.unguarded and TOON.guarded(char) then return false end
+    if Rule.minHealth then
+        local health = FARM.health()
+        if not (health and health >= Rule.minHealth) then return false end
+    end
     local Ability = char.Abilities.Ability1
     local Cost = Ability:FindFirstChild("AbilityCost")
     if Cost and UI.read(Cost) > 0 and not Rule.tapes then return false end
@@ -18653,7 +20255,102 @@ function TOON.press()
     return KEYS.tap(TOON.KEY)
 end
 
+function TOON.charAttr(char, name)
+    local okKey, key = pcall(function() return tostring(char.Address) end)
+    if not okKey then return nil end
+    if not TOON.AttrHolder or TOON.AttrHolder.Key ~= key then TOON.AttrHolder = {Key = key, Address = tonumber(key)} end
+    local Holder = TOON.AttrHolder
+    Holder.Model = char
+    return FARM.attrRead(Holder, char, name, Holder.Address)
+end
+
+function TOON.channelEnd(reason, cancel)
+    local Channel = TOON.Channel
+    if not Channel then return end
+    if Channel.Key then
+        KEYS.set(TOON.KEY, false)
+    elseif cancel then
+        HYBRID.fire(HYBRID.remote("SquirmAbilityCancel"))
+    end
+    TOON.Channel = nil
+    FARM.debugNote("squirm ability: " .. reason)
+end
+
+function TOON.channelWanted(now, char, machine)
+    local name = TOON.character(char)
+    local Rule = name and TOON.RULES[name]
+    if not (Rule and Rule.channel) then return false end
+    if not (SETTINGS.autoAbility or FARM.MASTERY.abilityMode(name)) then return false end
+    if PLACE_MODE ~= "main" or not (HYBRID.on() or KEYS.allowed()) then return false end
+    if TOON.ChannelSkip and TOON.ChannelSkip.Model == machine.model and now < TOON.ChannelSkip.Until then return false end
+    local kind = FARM.runMachineKind(machine)
+    if TOON.CHANNEL.SkipKinds[kind] then return false end
+    local cur, req, valid = FARM.runFill(machine)
+    if not valid or req <= 0 or cur / req >= TOON.CHANNEL.MaxFill then return false end
+    if FARM.runTrinketReady(char, "VeeRemote") then return false end
+    if FARM.chasingTwisted() then return false end
+    local okReady, ready = pcall(TOON.ready, char, Rule)
+    return okReady and ready == true
+end
+
+function FARM.runSquirmChannel(now, char, root)
+    local R, C = FARM.RUN, TOON.CHANNEL
+    local machine = R.current
+    if not (machine and char and root) then return false end
+    local Channel = TOON.Channel
+    if not Channel then
+        if not TOON.channelWanted(now, char, machine) then return false end
+        local hybrid = HYBRID.on()
+        local started
+        if hybrid then started = HYBRID.ability() else started = KEYS.set(TOON.KEY, true) end
+        if not started then return false end
+        local cur, req = FARM.runFill(machine)
+        TOON.Channel = {At = now, Model = machine.model, Key = not hybrid, Seen = false}
+        FARM.debugNote(string.format("squirm ability: channeling at the machine (%d/%d filled, %s)", math.floor(cur), math.floor(req), hybrid and "hybrid" or "holding F"))
+        FARM.runHalt()
+        FARM.setStatus("Squirm: eating books")
+        return true
+    end
+    if Channel.Model ~= machine.model then
+        TOON.channelEnd("cancelled, the target machine changed", true)
+        return false
+    end
+    local spent = now - Channel.At
+    if now >= (Channel.ReadAt or 0) then
+        Channel.ReadAt = now + 0.1
+        local chaser = FARM.chasingTwisted()
+        if chaser then
+            TOON.channelEnd(string.format("cancelled after %.1f s, %s started following you (ability kept for later)", spent, chaser), true)
+            return false
+        end
+        Channel.Buff = TOON.charAttr(char, "SquirmBuffActive") == true
+        Channel.Active = TOON.charAttr(char, "HoldAbilityActive") == true
+        Channel.Cancelled = TOON.charAttr(char, "HoldAbilityCancelled") == true
+    end
+    if Channel.Active then Channel.Seen = true end
+    if Channel.Buff then
+        TOON.channelEnd(string.format("done after %.1f s, 2x extraction for 10 s", spent))
+        local stand = machine.stand and machine.stand.Position
+        if stand and (stand - root.Position).Magnitude > C.Drift then
+            FARM.debugNote("squirm ability: moved to a bookshelf while eating, going back to the machine")
+            R.phase = "pick"
+            return true
+        end
+        return false
+    end
+    local failed = Channel.Cancelled and "cancelled by the game" or (not Channel.Seen and spent > C.Start and "the game did not start the channel") or (spent > C.Timeout and "timed out")
+    if failed then
+        TOON.ChannelSkip = {Model = machine.model, Until = now + C.Retry}
+        TOON.channelEnd(failed .. ", starting the machine without it")
+        return false
+    end
+    FARM.runHalt()
+    FARM.setStatus(string.format("Squirm: eating books (%.1f s)", math.max(0, 4 - spent)))
+    return true
+end
+
 function TOON.update(now)
+    if TOON.Channel and (FARM.RUN.phase ~= "aim" or not FARM.running(now)) then TOON.channelEnd(string.format("cancelled, the farm left the machine (phase %s, ability kept for later)", tostring(FARM.RUN.phase)), true) end
     if TOON.secondAt and now >= TOON.secondAt then
         TOON.secondAt = nil
         if not TOON.press() and HYBRID.on() then TOON.secondAt = now + 0.1 end
@@ -18673,6 +20370,7 @@ function TOON.update(now)
     local Rule = name and TOON.RULES[name]
     local mastery = FARM.MASTERY.abilityMode(name)
     if not ((SETTINGS.autoAbility or mastery) and Rule and FARM.running(now)) then return end
+    if Rule.channel then return end
     if PLACE_MODE ~= "main" or not (HYBRID.on() or KEYS.allowed()) then return end
     TOON.confirm(char, now)
     local working = FARM.RUN.phase == "working" and FARM.RUN.current ~= nil
@@ -18684,7 +20382,10 @@ function TOON.update(now)
     if Rule.blackout and not TOON.blackout() then return end
     local okReady, ready = pcall(TOON.ready, char, Rule)
     if not (okReady and ready) then return end
+    if Rule.unguarded then FARM.hitWatchNow() end
     if not TOON.press() then return end
+    FARM.debugNote(string.format("ability: pressed for %s (%s)", name, HYBRID.on() and "hybrid" or "key"))
+    if Rule.unguarded then TOON.SelfCastAt = tick() end
     if Rule.presses == 2 then TOON.secondAt = now + TOON.SECOND_PRESS end
     if perFloor then TOON.pending = {Name = name, Floor = floor, At = now, Instant = Rule.instant} end
     TOON.nextAt = now + TOON.RETRY
@@ -18814,6 +20515,53 @@ function REPORT.coin()
     return (ok and type(value) == "number") and value or nil
 end
 
+function REPORT.ambrosiaPlaceholder()
+    if REPORT.AmbrosiaDefault == nil then
+        local ok, text = pcall(function()
+            return game:GetService("StarterGui").HUD.LeftStatus.Currencies.Ambrosia.Margin.Label.Text
+        end)
+        REPORT.AmbrosiaDefault = ok and tostring(text) or false
+    end
+    return REPORT.AmbrosiaDefault
+end
+
+function REPORT.ambrosia()
+    local ok, value = pcall(function()
+        local Label = LocalPlayer.PlayerGui.HUD.LeftStatus.Currencies.Ambrosia.Margin.Label
+        local text = tostring(Label.Text)
+        if text == REPORT.ambrosiaPlaceholder() then return nil end
+        local digits = text:gsub("[^%d]", "")
+        return tonumber(digits)
+    end)
+    return (ok and type(value) == "number") and value or nil
+end
+
+function REPORT.signed(value)
+    value = value or 0
+    return (value < 0 and "" or "+") .. REPORT.number(value)
+end
+
+function REPORT.healthText()
+    local hearts, maxHearts = FARM.health()
+    if not (hearts and maxHearts and maxHearts > 0) then return "" end
+    local char = LocalPlayer.Character
+    local okGuard, guarded = pcall(function() return char and TOON.guarded(char) end)
+    guarded = okGuard and guarded == true
+    local parts = {math.floor(hearts + 0.5) .. "/" .. math.floor(maxHearts + 0.5) .. " HP"}
+    local okHearts, bonus, shield = pcall(function() return FARM.myAttr("BonusHearts"), FARM.myAttr("ShieldHearts") end)
+    bonus = okHearts and type(bonus) == "number" and bonus or 0
+    shield = okHearts and type(shield) == "number" and shield or 0
+    if guarded then shield = math.max(0, shield - 1) end
+    local extra = math.floor(bonus + shield + 0.5)
+    if extra > 0 then parts[#parts + 1] = extra .. " HP" end
+    if guarded then parts[#parts + 1] = "Soulvester's Guard" end
+    return " (" .. table.concat(parts, " + ") .. ")"
+end
+
+function REPORT.prefix(emoji)
+    return (emoji and emoji ~= "") and (emoji .. " ") or ""
+end
+
 function REPORT.itemList()
     local char = LocalPlayer.Character
     if not char then return nil end
@@ -18866,14 +20614,17 @@ function REPORT.summary(Options, heading)
         local coin = REPORT.coin() or S.lastCoin
         local gained = S.runOpen and coin and (coin - (S.runCoin or coin)) or Run.coinGain
         if coin then
-            lines[#lines + 1] = E.Ichor .. " Ichor: " .. REPORT.number(coin) .. " (+" .. REPORT.number(gained or 0) .. ")"
+            lines[#lines + 1] = E.Ichor .. " Ichor: " .. REPORT.number(coin) .. " (" .. REPORT.signed(gained) .. ")"
+        end
+        local ambrosia = REPORT.ambrosia() or S.lastAmbrosia
+        local ambrosiaGained = S.runOpen and ambrosia and (ambrosia - (S.runAmbrosia or ambrosia)) or Run.ambrosiaGain
+        if ambrosia then
+            lines[#lines + 1] = REPORT.prefix(E.Ambrosia) .. "Ambrosia: " .. REPORT.number(ambrosia) .. " (" .. REPORT.signed(ambrosiaGained) .. ")"
         end
     end
     local character = TOON.character(LocalPlayer.Character)
     if character then
-        local hearts, maxHearts = FARM.health()
-        local health = (hearts and maxHearts > 0) and (" (" .. math.floor(hearts + 0.5) .. "/" .. math.floor(maxHearts + 0.5) .. " HP)") or ""
-        lines[#lines + 1] = E.Character .. " Character: " .. character .. health
+        lines[#lines + 1] = E.Character .. " Character: " .. character .. REPORT.healthText()
     end
     if Options.summary.includeItems then
         local items = REPORT.itemList()
@@ -18905,9 +20656,10 @@ function REPORT.runEnded(died, Run, Options)
     local limit = S.limitEnd == true
     local Fields = {
         REPORT.field("Final Floor:", Run.floor or "-"),
-        REPORT.field("Result:", limit and "Floor limit reached" or (died and "Died" or "Left the run")),
+        REPORT.field("Result:", limit and "Floor limit reached" or (died and "Died" or (Run.cashedOut and "Cashed out" or "Left the run"))),
         REPORT.field("Run Time:", REPORT.duration(UI.clock() - (S.runStartedAt or UI.clock()))),
-        REPORT.field("Ichor:", REPORT.number(Run.coinTotal or 0) .. " (+" .. REPORT.number(Run.coinGain or 0) .. ")"),
+        REPORT.field("Ichor:", REPORT.number(Run.coinTotal or 0) .. " (" .. REPORT.signed(Run.coinGain) .. ")"),
+        REPORT.field("Ambrosia:", REPORT.number(Run.ambrosiaTotal or 0) .. " (" .. REPORT.signed(Run.ambrosiaGain) .. ")"),
         REPORT.field("Machines:", REPORT.number(Run.machines) .. " done"),
     }
     local Twisteds = Run.twisteds or {}
@@ -18962,11 +20714,14 @@ function REPORT.nearestTwisted()
     return best and string.format("%s (%.0f studs)", best, bestDistance) or nil
 end
 
-function REPORT.hit(health, maxHealth, floor)
+function REPORT.hit(health, maxHealth, floor, lost)
     local ok, twisted = pcall(REPORT.nearestTwisted)
     twisted = ok and twisted or nil
+    local okText, text = pcall(REPORT.healthText)
+    text = okText and type(text) == "string" and text:match("^ %((.*)%)$") or nil
     return {embeds = {{title = "Got Hit", color = REPORT.LIMIT_COLOR, fields = {
-        REPORT.field("Health:", REPORT.number(health) .. "/" .. REPORT.number(maxHealth or health)),
+        REPORT.field("Health:", text or (REPORT.number(health) .. "/" .. REPORT.number(maxHealth or health))),
+        REPORT.field("Lost:", lost or "1 heart"),
         REPORT.field("Floor:", floor > 0 and tostring(floor) or "-"),
         REPORT.field("Nearest Twisted:", twisted or "Unknown"),
     }, footer = {text = "VantaH | Dandy's World"}, timestamp = REPORT.stamp()}}}
@@ -18976,25 +20731,31 @@ function REPORT.newFloor(floor)
     local S = REPORT.session
     local Run = S.live or {}
     local gain = S.lastCoin and S.runCoin and S.lastCoin - S.runCoin or 0
+    local ambrosiaGain = S.lastAmbrosia and S.runAmbrosia and S.lastAmbrosia - S.runAmbrosia or 0
     return {embeds = {{title = "New Floor", color = REPORT.COLOR, fields = {
         REPORT.field("Floor:", tostring(floor)),
         REPORT.field("Run Time:", REPORT.duration(UI.clock() - (S.runStartedAt or UI.clock()))),
-        REPORT.field("Ichor:", "+" .. REPORT.number(gain)),
+        REPORT.field("Ichor:", REPORT.signed(gain)),
+        REPORT.field("Ambrosia:", REPORT.signed(ambrosiaGain)),
         REPORT.field("Machines:", REPORT.number(Run.machines or 0) .. " done"),
     }, footer = {text = "VantaH | Dandy's World"}, timestamp = REPORT.stamp()}}}
 end
 
-function REPORT.finishRun(died)
+function REPORT.finishRun(died, cashedOut)
     local S = REPORT.session
     if not S.runOpen then return end
     local Run = S.live or {}
+    Run.cashedOut = cashedOut == true
     Run.coinTotal = S.lastCoin
     Run.coinGain = S.lastCoin and (S.lastCoin - (S.runCoin or S.lastCoin)) or 0
+    Run.ambrosiaTotal = S.lastAmbrosia
+    Run.ambrosiaGain = S.lastAmbrosia and (S.lastAmbrosia - (S.runAmbrosia or S.lastAmbrosia)) or 0
     S.ichor = (S.ichor or 0) + (Run.ichor or 0)
     S.machines = (S.machines or 0) + (Run.machines or 0)
     S.capsules = (S.capsules or 0) + (Run.capsules or 0)
     if died then S.deaths = (S.deaths or 0) + 1 end
     S.runOpen = false
+    if SETTINGS.watchdogRejoinOnEnd and (died or cashedOut or PLACE_MODE == "lobby") then WDOG.signal("runEnded", died and "died in the run" or (cashedOut and "cashed out" or "left the run")) end
     REPORT.send("runEnded", function(Given)
         return REPORT.runEnded(died, Run, Given)
     end, died)
@@ -19019,6 +20780,7 @@ function REPORT.start()
             S.lastRun = nil
             S.lastRunTime = nil
             S.runCoin = nil
+            S.runAmbrosia = nil
             S.runResearch = nil
             S.live = {}
         end
@@ -19088,6 +20850,12 @@ function REPORT.update(now)
             if not S.coin then S.coin = coin end
             if not S.runCoin then S.runCoin = coin end
         end
+        local ambrosia = REPORT.ambrosia()
+        if ambrosia then
+            S.lastAmbrosia = ambrosia
+            local placeholder = tonumber((tostring(REPORT.ambrosiaPlaceholder() or ""):gsub("[^%d]", "")))
+            if not S.runAmbrosia or (placeholder and S.runAmbrosia == placeholder and ambrosia ~= placeholder) then S.runAmbrosia = ambrosia end
+        end
         if not S.runResearch or now >= (REPORT.researchAt or 0) then
             REPORT.researchAt = now + 10
             local Research = REPORT.research()
@@ -19108,21 +20876,7 @@ function REPORT.update(now)
             end
             REPORT.lastFloor = math.max(floor, REPORT.lastFloor or 0)
         end
-        local health, maxHealth = FARM.health()
-        local hit = health and REPORT.lastHealth and health < REPORT.lastHealth
-        if hit then FARM.hitNote(health, REPORT.lastHealth) end
-        local extra = FARM.extraHearts()
-        if extra and REPORT.lastExtra and extra < REPORT.lastExtra and REPORT.lastExtraJob == game.JobId then
-            hit = true
-            FARM.hitNote(string.format("%s (bonus/shield hearts %d -> %d)", tostring(health), REPORT.lastExtra, extra), health)
-        end
-        if hit then pcall(FARM.coverBurn) end
-        REPORT.lastExtra, REPORT.lastExtraJob = extra, game.JobId
-        if health and health > 0 and REPORT.lastHealth and health < REPORT.lastHealth then
-            REPORT.send("hit", function()
-                return REPORT.hit(health, maxHealth, floor)
-            end)
-        end
+        local health = FARM.health()
         REPORT.lastHealth = health
         if health and health <= 0 then
             REPORT.finishRun(true)
@@ -19325,24 +21079,336 @@ function WATCH.dump(now)
     pcall(appendfile, WATCH.File, table.concat(out, "\n") .. "\n")
 end
 
+function WATCH.teleporting()
+    if FARM.RUN.DeathSince or FARM.RUN.phase == "waitFloor" then return true end
+    if PLACE_MODE ~= "lobby" then return false end
+    if FARM.LOBBY.phase == "inside" then return true end
+    local root = UI.myPart("HumanoidRootPart")
+    if not root then return true end
+    local position = root.Position
+    local Folders = {UI.elevators()}
+    local Area = Workspace:FindFirstChild("LabsElevatorArea")
+    Folders[2] = Area and Area:FindFirstChild("FreeArea")
+    for _, Folder in pairs(Folders) do
+        for _, Gate in ipairs(Folder:GetChildren()) do
+            local Elevator = Gate:FindFirstChild("Elevator")
+            local Base = Elevator and Elevator:FindFirstChild("Base")
+            if Base then
+                local offset = position - Base.Position
+                if math.abs(offset.X) <= 20 and math.abs(offset.Z) <= 20 then return true end
+            end
+        end
+    end
+
+    return false
+end
+
 function WATCH.check(now)
     if now < WATCH.CheckAt then return end
     WATCH.CheckAt = now + WATCH.CheckEvery
     local ok, frame = pcall(WATCH.engineFrame)
     if not ok or not frame then return end
+    WATCH.ReadAt = now
     if frame ~= WATCH.Frame then
-        if WATCH.Frozen then
+        if WATCH.Frozen and not WATCH.Quiet then
             pcall(appendfile, WATCH.File, string.format("%s Roblox rendered again after %.1f s (frame %s -> %s)\n", os.date("%H:%M:%S"), now - WATCH.FrameAt, tostring(WATCH.Frame), tostring(frame)))
             WATCH.note("roblox rendered again")
         end
-        WATCH.Frame, WATCH.FrameAt, WATCH.Frozen = frame, now, false
+        WATCH.Frame, WATCH.FrameAt, WATCH.Frozen, WATCH.Quiet = frame, now, false, false
         return
     end
     if WATCH.Frozen or now - WATCH.FrameAt < WATCH.Stall or WATCH.Dumps >= WATCH.MaxDumps then return end
     WATCH.Frozen = true
+    local okTeleport, teleporting = pcall(WATCH.teleporting)
+    if okTeleport and teleporting then
+        WATCH.note("roblox stopped rendering while teleporting")
+        WATCH.Quiet = true
+        return
+    end
     WATCH.note("ROBLOX STOPPED RENDERING")
     pcall(WATCH.dump, now)
     pcall(function() VantaUI:Notify("Freeze watch", "Roblox stopped rendering, dump saved to DW/FreezeDump.txt", 6) end)
+end
+
+function WATCH.guardLog(text)
+    local G = WATCH.Guard
+    local line = os.date("%Y-%m-%d %H:%M:%S") .. " " .. text .. "\n"
+    local ok, old = pcall(readfile, G.File)
+    UI.folder(CONFIG_FOLDER)
+    if ok and type(old) == "string" and #old < G.MaxLog then pcall(appendfile, G.File, line) else pcall(writefile, G.File, line) end
+
+    FARM.debugNote("teleport guard: " .. text)
+end
+
+function WATCH.guardStart()
+    local G = WATCH.Guard
+    if type(memory_read) ~= "function" then return end
+    local ok, model = pcall(function() return tonumber(game.Address) end)
+    if not (ok and GOLDEN.heap(model)) then return end
+    local okVtable, vtable = pcall(memory_read, "uintptr_t", model)
+    if not (okVtable and type(vtable) == "number" and vtable > 0x10000) then return end
+
+    G.Model, G.Vtable = model, vtable
+end
+
+function WATCH.guardRead(engine, Chain)
+    local address = memory_read("uintptr_t", engine + Chain[1])
+    if not Chain[2] then return address end
+    if not GOLDEN.heap(address) then return nil end
+
+    return memory_read("uintptr_t", address + Chain[2])
+end
+
+function WATCH.guardScan(engine)
+    local G = WATCH.Guard
+    local model = G.Model
+    if G.Next == 0 then
+        for offset = 0, G.Span, 8 do
+            local ok, value = pcall(memory_read, "uintptr_t", engine + offset)
+            if ok and value == model and #G.Chains < G.MaxChains then table.insert(G.Chains, {offset}) end
+        end
+    end
+    local stop = math.min(G.Next + G.Step, G.Span)
+    for first = G.Next, stop - 8, 8 do
+        if #G.Chains >= G.MaxChains then break end
+        local okPointer, pointer = pcall(memory_read, "uintptr_t", engine + first)
+        if okPointer and GOLDEN.heap(pointer) and pointer ~= model then
+            pcall(function()
+                for second = 0, G.Depth, 8 do
+                    if memory_read("uintptr_t", pointer + second) == model and #G.Chains < G.MaxChains then table.insert(G.Chains, {first, second}) end
+                end
+            end)
+        end
+    end
+    G.Next = stop
+    if G.Next < G.Span and #G.Chains < G.MaxChains then return end
+
+    G.Ready, G.SettleAt = true, os.clock() + G.Settle
+end
+
+function WATCH.guardChains()
+    local Parts = {}
+    for _, Chain in ipairs(WATCH.Guard.Chains) do
+        table.insert(Parts, Chain[2] and string.format("+0x%X +0x%X", Chain[1], Chain[2]) or string.format("+0x%X", Chain[1]))
+    end
+
+    return #Parts > 0 and table.concat(Parts, ", ") or "none"
+end
+
+function WATCH.guardTrip(reason)
+    local G = WATCH.Guard
+    G.Tripped = reason
+    pcall(WATCH.guardLog, "teleport seen (" .. reason .. "), stopping the script before Roblox removes the old game")
+
+    return reason
+end
+
+function WATCH.guardCheck()
+    local G = WATCH.Guard
+    if G.Tripped then return G.Tripped end
+    if not G.Model then return false end
+    local okVtable, vtable = pcall(memory_read, "uintptr_t", G.Model)
+    if okVtable and type(vtable) == "number" and vtable ~= 0 and vtable ~= G.Vtable then return WATCH.guardTrip("the old game was freed") end
+    local missed = not (okVtable and vtable == G.Vtable)
+    local okEngine, engine = pcall(RENDER.engine)
+    if okEngine and engine and not G.Ready then
+        if G.ScanFrame ~= UI.Frame then
+            G.ScanFrame = UI.Frame
+            pcall(WATCH.guardScan, engine)
+        end
+    elseif okEngine and engine then
+        local settling = G.SettleAt ~= nil
+        for i=#G.Chains,1,-1 do
+            local okRead, address = pcall(WATCH.guardRead, engine, G.Chains[i])
+            if not (okRead and address == G.Model) then
+                if settling then table.remove(G.Chains, i) else missed = true end
+            end
+        end
+        if settling and os.clock() >= G.SettleAt then
+            G.SettleAt = nil
+            pcall(WATCH.guardLog, string.format("ready in %s, game %X, engine pointers to it: %s", PLACE_MODE, G.Model, WATCH.guardChains()))
+        end
+    end
+    if not missed then
+        G.Misses = 0
+    elseif G.MissFrame ~= UI.Frame then
+        G.Misses, G.MissFrame = G.Misses + 1, UI.Frame
+    end
+    if G.Misses >= G.MissLimit then return WATCH.guardTrip(#G.Chains > 0 and "Roblox switched to another game" or "the old game can no longer be read") end
+
+    return false
+end
+
+function WATCH.quiet()
+    if not FARM.active then return nil end
+    if FARM.LOBBY.phase == "inside" then return "elevator" end
+    if FARM.RUN.DeathSince then return "dead" end
+end
+
+function WDOG.farming()
+    return FARM.active == true and not FARM.paused
+end
+
+function WDOG.signal(kind, reason)
+    if not (SETTINGS.betaFeatures and SETTINGS.watchdogEnabled) then return end
+    if not WDOG.farming() then
+        FARM.debugNote("watchdog signal " .. kind .. " skipped, auto-farm is off or paused: " .. reason)
+        return
+    end
+    WDOG.Count = WDOG.Count + 1
+    UI.folder(WDOG.Folder)
+    pcall(writefile, WDOG.Signal, table.concat({UI.clock() .. "-" .. WDOG.Count, kind, game.JobId, WDOG.farming() and "1" or "0", reason}, "|"))
+    FARM.debugNote("watchdog signal " .. kind .. ": " .. reason)
+
+    pcall(function() VantaUI:Notify("Watchdog", reason .. ", the watchdog will " .. (kind == "restart" and "restart Roblox and Matcha" or "rejoin your server"), 6) end)
+end
+
+function WDOG.consumeResume(already)
+    local ok, text = pcall(readfile, WDOG.Resume)
+    if not (ok and type(text) == "string" and text ~= "") then return already end
+    pcall(writefile, WDOG.Resume, "")
+    local at = tonumber(text:match("%d+"))
+
+    return already or (at ~= nil and math.abs(UI.clock() - at) <= WDOG.ResumeMaxAge)
+end
+
+function WDOG.sync()
+    local data = HttpService:JSONEncode({
+        Enabled = SETTINGS.watchdogEnabled,
+        RejoinDelay = SETTINGS.watchdogRejoinDelay,
+        MatchaRestart = SETTINGS.watchdogMatchaRestart,
+        AutoRun = SETTINGS.watchdogAutoRun,
+        AutoFarm = SETTINGS.watchdogAutoFarm,
+        Haiku = SETTINGS.watchdogHaiku,
+        HaikuEffort = string.lower(tostring(SETTINGS.watchdogHaikuEffort)),
+    })
+    if data == WDOG.Synced then return end
+    UI.folder(WDOG.Folder)
+    if not (isfile and isfile(WDOG.Link)) then pcall(writefile, WDOG.Link, "") end
+    if pcall(writefile, WDOG.Settings, data) then WDOG.Synced = data end
+end
+
+function WDOG.showState()
+    local Paragraph = WDOG.StateLabel
+    if not Paragraph then return end
+    local ok, text = pcall(readfile, WDOG.State)
+    local at, message = (ok and type(text) == "string" and text or ""):match("^(%d+)|(.*)$")
+    local fresh = at and UI.clock() - tonumber(at) < 30
+
+    Paragraph:SetContent(fresh and message or "The watchdog app is not running. Start C:\\matcha\\watchdog.cmd on this PC.")
+end
+
+function WDOG.frozenFor()
+    local clock = os.clock()
+    local reading = WATCH.ReadAt and clock - WATCH.ReadAt < 5
+
+    return reading and WATCH.FrameAt and clock - WATCH.FrameAt or 0
+end
+
+function WDOG.freezeLimit()
+    local clock = os.clock()
+    local ok, world = pcall(getBarnabyWorld)
+    if ok and world then WDOG.BarnabyAt = clock end
+    if WDOG.BarnabyAt and clock - WDOG.BarnabyAt < WDOG.BarnabyAfter then return math.max(SETTINGS.watchdogFreezeSeconds, WDOG.BarnabyFreeze) end
+    return SETTINGS.watchdogFreezeSeconds
+end
+
+function WDOG.countdown()
+    local frozen = WDOG.frozenFor()
+    local drawing = WDOG.Countdown
+    if not (SETTINGS.watchdogEnabled and SETTINGS.watchdogFreezeRestart and WDOG.farming() and frozen >= WDOG.CountFrom) then
+        if drawing then safeSet(drawing, "Visible", false) end
+        return
+    end
+    local camera = Workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize
+    if not viewport then return end
+    if not drawing then
+        drawing = makeText(24, Color3.fromRGB(255,90,90))
+        WDOG.Countdown = drawing
+    end
+    local left = math.max(0, math.ceil(WDOG.Limit - frozen))
+    safeSet(drawing, "Text", WDOG.FreezeSent and "Roblox froze, the watchdog is restarting it" or string.format("Roblox froze, the watchdog restarts it in %d s", left))
+    safeSet(drawing, "Position", Vector2.new(viewport.X / 2, viewport.Y * 0.2))
+
+    safeSet(drawing, "Visible", true)
+end
+
+function WDOG.progressKey()
+    local floor = UI.infoValue("Floor", 1)
+    local done = UI.infoValue("GeneratorsCompleted", 1)
+    local fill = 0
+    local Seen = {}
+    for _, Entry in ipairs(FARM.runMachines()) do
+        if not Seen[Entry.model] then
+            Seen[Entry.model] = true
+            local cur, _, valid = FARM.runFill(Entry)
+            if valid then fill = fill + cur end
+        end
+    end
+    fill = math.floor(fill)
+
+    return table.concat({tostring(floor), tostring(done), tostring(fill)}, "|")
+end
+
+function WDOG.stuckCheck(clock)
+    if not (SETTINGS.watchdogStuckRestart and PLACE_MODE == "main" and WDOG.farming()) then
+        WDOG.StuckSince, WDOG.StuckKey, WDOG.StuckSent = nil, nil, false
+        return
+    end
+    local key = WDOG.progressKey()
+    if key ~= WDOG.StuckKey then
+        WDOG.StuckKey, WDOG.StuckSince, WDOG.StuckSent = key, clock, false
+        return
+    end
+    local minutes = (clock - (WDOG.StuckSince or clock)) / 60
+    if WDOG.StuckSent or minutes < SETTINGS.watchdogStuckMinutes then return end
+    WDOG.StuckSent = true
+    FARM.debugNote(string.format("no farm progress for %d min (floor|machines done|fill = %s), status %s", math.floor(minutes), key, tostring(FARM.Debug.Status)))
+
+    WDOG.signal("restart", string.format("the farm made no progress for %d min", math.floor(minutes)))
+end
+
+function WDOG.removeCountdown()
+    if WDOG.Countdown then pcall(function() WDOG.Countdown:Remove() end) end
+    WDOG.Countdown = nil
+end
+
+function WDOG.update(now)
+    if not SETTINGS.betaFeatures then return end
+    pcall(WDOG.countdown)
+    if now < WDOG.CheckAt then return end
+    WDOG.CheckAt = now + WDOG.CheckEvery
+    pcall(WDOG.sync)
+    pcall(WDOG.showState)
+    if not SETTINGS.watchdogEnabled then return end
+
+    if now >= WDOG.StatusAt then
+        WDOG.StatusAt = now + WDOG.StatusEvery
+        UI.folder(WDOG.Folder)
+        pcall(writefile, WDOG.Status, table.concat({tostring(UI.clock()), PLACE_MODE, game.JobId, WDOG.farming() and "1" or "0"}, "|"))
+    end
+
+    local clock = os.clock()
+    local frozen = WDOG.frozenFor()
+    if frozen < 5 then WDOG.FreezeSent = false end
+    WDOG.Limit = WDOG.freezeLimit()
+    if SETTINGS.watchdogFreezeRestart and not WDOG.FreezeSent and frozen >= WDOG.Limit and clock - WDOG.LoadedAt >= WDOG.FreezeGrace then
+        WDOG.FreezeSent = true
+        WDOG.signal("restart", string.format("Roblox froze for %d s", math.floor(frozen)))
+    end
+    pcall(WDOG.stuckCheck, clock)
+
+    if not SETTINGS.watchdogDisconnect or WDOG.LostSent then return end
+    if not REPORT.lostPrompt() then
+        WDOG.LostSince = nil
+        return
+    end
+    WDOG.LostSince = WDOG.LostSince or clock
+    if clock - WDOG.LostSince < WDOG.LostFor then return end
+    WDOG.LostSent = true
+
+    WDOG.signal("rejoin", "the connection was lost")
 end
 
 local function buildMenu()
@@ -19357,6 +21423,7 @@ local function buildMenu()
     local WebhookTab = Window:AddTab("Webhook")
     local ExperimentalTab = Window:AddTab("Experimental")
     local MemoryTab = Window:AddTab("Memory")
+    local WatchdogTab = SETTINGS.betaFeatures and Window:AddTab("Watchdog")
     local SettingsTab = Window:AddTab("Settings")
 
     local function toggle(Section, id, title, key, color)
@@ -19455,7 +21522,9 @@ local function buildMenu()
 
     local ExperimentalGameplay = ExperimentalTab:AddSection("Gameplay", "Right")
     toggle(ExperimentalGameplay, "dw_infinite_stamina", "Infinite Stamina", "infiniteStamina", Color3.fromRGB(45, 200, 235))
-    ExperimentalGameplay:AddParagraph({Title = "", Content = "Sprint without using any stamina (Note that this does not work for treadmills). Not compatible with autofarm."})
+    ExperimentalGameplay:AddParagraph({Title = "", Content = "Sprint without using any stamina (Note that this does not work for treadmills)."})
+    toggle(ExperimentalGameplay, "dw_anti_idle", "Disable 20 minutes Idle Kick", "antiIdle", Color3.fromRGB(45, 200, 235))
+    ExperimentalGameplay:AddParagraph({Title = "", Content = "Self-explanatory"})
 
     local Offsets = MemoryTab:AddSection("Offsets", "Left")
     Offsets:AddButton({Title = "Full remap (experimental features)", Callback = GOLDEN.remap})
@@ -19504,7 +21573,37 @@ local function buildMenu()
     toggle(Farm, "dw_farm_force_elevator_tp", "Force teleport to the elevator", "farmForceElevatorTeleport")
     Farm:AddParagraph({Title = "", Content = "On panic mode teleports you to the elevator (the anti-cheat disables in that moment for some reasons)."})
     slider(Farm, "dw_farm_startup_time", "Startup Time", "farmStartupTime", 3, FARM.BANNER.STARTUP, 0, "s")
+    toggle(Farm, "dw_farm_leave_after_death", "Teleport to Lobby After Death", "farmLeaveAfterDeath")
     slider(Farm, "dw_farm_death_delay", "Leave After Death", "farmDeathDelay", 3, 30, 0, "s")
+
+    if WatchdogTab then
+        local Watchdog = WatchdogTab:AddSection("Watchdog", "Left")
+        toggle(Watchdog, "dw_watchdog_enabled", "Enable Watchdog", "watchdogEnabled")
+        Watchdog:AddParagraph({Title = "Private Server Link", Content = "Paste your link into C:\\matcha\\workspace\\DW\\Watchdog\\PrivateServer.txt and save it. Use the link that has privateServerLinkCode in it. Share links (share?code=) do not work."})
+        WDOG.StateLabel = Watchdog:AddParagraph({Title = "Status", Content = "Checking the watchdog app..."})
+
+        local Rejoin = WatchdogTab:AddSection("Rejoin", "Right")
+        toggle(Rejoin, "dw_watchdog_rejoin_end", "Rejoin After the Run Ends", "watchdogRejoinOnEnd")
+        slider(Rejoin, "dw_watchdog_rejoin_delay", "Rejoin Delay", "watchdogRejoinDelay", 0, 60, 0, "s")
+        toggle(Rejoin, "dw_watchdog_disconnect", "Rejoin on Lost Connection", "watchdogDisconnect")
+
+        local Recovery = WatchdogTab:AddSection("Recovery", "Left")
+        slider(Recovery, "dw_watchdog_prompt_fails", "Restart After Failed Prompts", "watchdogPromptFails", 3, 30, 0, " fails")
+        toggle(Recovery, "dw_watchdog_freeze", "Restart Roblox When Frozen", "watchdogFreezeRestart")
+        slider(Recovery, "dw_watchdog_freeze_time", "Frozen For", "watchdogFreezeSeconds", 20, 300, 0, "s")
+        toggle(Recovery, "dw_watchdog_stuck", "Restart When the Farm Is Stuck", "watchdogStuckRestart")
+        slider(Recovery, "dw_watchdog_stuck_time", "No Progress For", "watchdogStuckMinutes", 5, 60, 0, " min")
+        toggle(Recovery, "dw_watchdog_matcha", "Restart Matcha When It Stops Responding", "watchdogMatchaRestart")
+        toggle(Recovery, "dw_watchdog_autorun", "Run DW When Matcha Starts", "watchdogAutoRun")
+        toggle(Recovery, "dw_watchdog_autofarm", "Turn On Auto-farm After Recovery", "watchdogAutoFarm")
+        Recovery:AddParagraph({Title = "", Content = "Restarts close Roblox and Matcha, rejoin your server and start Matcha again. Run DW When Matcha Starts lets the farm continue on its own."})
+
+        local Haiku = WatchdogTab:AddSection("Haiku", "Right")
+        toggle(Haiku, "dw_watchdog_haiku", "Call Haiku When Recovery Fails", "watchdogHaiku")
+        UI.Binds.dw_watchdog_haiku_effort = {Key = "watchdogHaikuEffort"}
+        Haiku:AddDropdown({Id = "dw_watchdog_haiku_effort", Title = "Effort", Values = {"Low", "Medium"}, Default = SETTINGS.watchdogHaikuEffort})
+        Haiku:AddParagraph({Title = "", Content = "When the watchdog fails to recover 3 times, it starts Claude Haiku 5.5 on this PC to look into it. Haiku can run PowerShell commands."})
+    end
 
     local LabsWindow = VantaUI:CreateWindow({Title = "Labs", SubTitle = "Auto-farm", Size = Vector2.new(560, 380), MinSize = Vector2.new(420, 240), Position = Window.Position + Vector2.new(100, 70), MenuKey = false, Sidebar = false, Visible = false, Layer = 30})
     local LabsTab = LabsWindow:AddTab("Labs")
@@ -19520,30 +21619,53 @@ local function buildMenu()
     toggle(Experiments, "dw_labs_cages", "Containment Cages", "farmCages")
     toggle(Experiments, "dw_labs_flasks", "Ichor Flasks", "farmFlasks")
     toggle(Experiments, "dw_labs_jailbreak", "Jailbreak", "farmJailbreak")
-    local RewireToggle
-    RewireToggle = Experiments:AddToggle({Id = "dw_labs_rewire", Title = "Rewire [W.I.P]", Default = false, Callback = function(value)
-        if not value then return end
-        VantaUI:Notify("Rewire", "W.I.P", 3)
-        RewireToggle:Set(false)
-    end})
+    toggle(Experiments, "dw_labs_rewire", "Rewire", "farmRewire", Color3.fromRGB(40, 95, 255))
+    Experiments:AddParagraph({Title = "", Content = "Rewire needs Hybrid Mode support. It sends the wires straight to the server, no mouse."})
 
-    local LabsSection = FarmTab:AddSection("Labs", "Right")
+    local GardenviewWindow = VantaUI:CreateWindow({Title = "Gardenview", SubTitle = "Auto-farm", Size = Vector2.new(560, 380), MinSize = Vector2.new(420, 240), Position = Window.Position + Vector2.new(90, 65), MenuKey = false, Sidebar = false, Visible = false, Layer = 30})
+    local GardenviewTab = GardenviewWindow:AddTab("Gardenview")
+    local DandySection = GardenviewTab:AddSection("Dandy's Shop", "Left")
+    DandySection:AddParagraph({Title = "", Content = "Buys the cheapest item from Dandy once his expression reaches the chosen one, so he does not get mad."})
+    local DandyBuy = toggle(DandySection, "dw_dandy_buy", "Buy From Dandy to Keep Him Calm", "farmDandyBuy")
+    UI.Binds.dw_dandy_mood = {Key = "farmDandyMood"}
+    DandySection:AddDropdown({Id = "dw_dandy_mood", Title = "Buy From Expression", Values = FARM.DANDY_MOODS, Default = SETTINGS.farmDandyMood})
+    local DandyNoBuy = toggle(DandySection, "dw_dandy_no_buy", "Never Buy From Dandy", "farmDandyNoBuy")
+    DandyNoBuy:OnChanged(function(value)
+        if value and DandyBuy.Value then DandyBuy:Set(false) end
+    end)
+    DandyBuy:OnChanged(function(value)
+        if value and DandyNoBuy.Value then DandyNoBuy:Set(false) end
+    end)
+    DandySection:AddParagraph({Title = "", Content = "Never buys anything from Dandy's Shop, so he gets mad. Mostly used to get research on Twisted Dandy."})
+    local BadgeSection = GardenviewTab:AddSection("Badges", "Left")
+    toggle(BadgeSection, "dw_dyle_only", "Grind Dyle's Floor Only", "farmDyleOnly", Color3.fromRGB(204, 170, 62))
+    BadgeSection:AddParagraph({Title = "", Content = "For the Overtime badge (beat Dyle's Floor 25 times). Once floor is completed, Autofarm dies to start a new run."})
+    toggle(BadgeSection, "dw_item_hunter", "Pick Up and Use Every Item", "farmItemHunter")
+    BadgeSection:AddParagraph({Title = "", Content = "For the Item Hunter badge (use 10,000 items). Grabs every item on the floor and uses it."})
+    local SlotSection = GardenviewTab:AddSection("Inventory", "Right")
+    toggle(SlotSection, "dw_dandy_keep_slot", "Always Preserve an Item slot", "farmDandyKeepSlot")
+    SlotSection:AddParagraph({Title = "", Content = "Once you hold 2 healing items, the last slot stays free for Dandy's Shop. Extra Hearts are still collected and used."})
+    local LabsGate = GardenviewTab:AddSection("Labs", "Right")
+    toggle(LabsGate, "dw_go_labs", "Go to Labs After a Floor", "farmGoLabs")
+    slider(LabsGate, "dw_labs_floor", "Stop Buying From Dandy At Floor", "farmLabsFloor", 1, 100, 0, "")
+    LabsGate:AddParagraph({Title = "", Content = "From this floor on, the farm buys nothing from Dandy, so he gets mad."})
+
+    local LabsSection = FarmTab:AddSection("Gamemodes", "Right")
+    local WalkGardenview = toggle(LabsSection, "dw_farm_walk_gardenview", "Autowalk to the Gardenview", "farmWalkGardenview")
+    local WalkLabs = toggle(LabsSection, "dw_farm_walk_labs", "Autowalk to the Labs", "farmWalkLabs")
+    WalkGardenview:OnChanged(function(value)
+        if value and WalkLabs.Value then WalkLabs:Set(false) end
+    end)
+    WalkLabs:OnChanged(function(value)
+        if value and WalkGardenview.Value then WalkGardenview:Set(false) end
+    end)
+    toggle(LabsSection, "dw_farm_lobby_teleport", "Teleport into the Elevator When Alone", "farmLobbyTeleport")
+    LabsSection:AddButton({Title = "Gardenview Autofarm Settings", Callback = function()
+        GardenviewWindow:SetVisible(true)
+    end})
     LabsSection:AddButton({Title = "Labs Autofarm Settings", Callback = function()
         LabsWindow:SetVisible(true)
     end})
-
-    local MappingSection = FarmTab:AddSection("Mapping", "Right")
-    toggle(MappingSection, "dw_farm_use_mappings", "Use pre-mapped rooms", "farmUseMappings"):OnChanged(function(value)
-        FARM.RUN.CoverMap = nil
-        FARM.RUN.CoverBakeCache = nil
-        if value then FARM.mappingEnsure() end
-    end)
-    MappingSection:AddButton({Title = "Load pre-mapped rooms from Github", Callback = function()
-        FARM.mappingDownload(false)
-    end})
-    FARM.Mapping.Label = MappingSection:AddLabel("Version: none")
-    FARM.mappingShowVersion()
-    FARM.mappingEnsure()
 
     local FarmPlayers = FarmTab:AddSection("Players", "Left")
     toggle(FarmPlayers, "dw_farm_with_players", "Allow everyone (Ignore Whitelist)", "allowFarmWithPlayers", Color3.fromRGB(214, 84, 72))
@@ -19658,6 +21780,25 @@ local function buildMenu()
     CapsulesResearch:OnChanged(function(value)
         if value and CapsulesIchor.Value then CapsulesIchor:Set(false) end
     end)
+
+    local MappingSection = FarmTab:AddSection("Mapping", "Right")
+    toggle(MappingSection, "dw_farm_use_mappings", "Use pre-mapped rooms", "farmUseMappings"):OnChanged(function(value)
+        FARM.RUN.CoverMap = nil
+        FARM.RUN.CoverBakeCache = nil
+        if value then
+            FARM.mappingEnsure()
+        else
+            FARM.debugNote("pre-mapped rooms turned OFF, cover is mapped live from now on")
+            VantaUI:Notify("Pre-mapped rooms OFF", "The farm now maps cover live, which finds nothing while Roblox is minimized. Turn it back on in Autofarm > Mapping.", 8)
+        end
+    end)
+    MappingSection:AddParagraph({Title = "", Content = "Recommended to keep this on."})
+    MappingSection:AddButton({Title = "Load pre-mapped rooms from Github", Callback = function()
+        FARM.mappingDownload(false)
+    end})
+    FARM.Mapping.Label = MappingSection:AddLabel("Version: none")
+    FARM.mappingShowVersion()
+    FARM.mappingEnsure()
 
     local FarmTwisteds = FarmTab:AddSection("Twisteds", "Left")
     toggle(FarmTwisteds, "dw_farm_research_twisteds", "Let Twisteds see you first", "farmResearchTwisteds")
@@ -20029,6 +22170,14 @@ local function buildMenu()
         local names = listConfigs()
         ConfigStatus:SetText(#names .. " saved config" .. (#names == 1 and "" or "s"))
     end})
+    Config:AddButton({Title = "Delete Config", Callback = function()
+        local name = ConfigPick.Value
+        if not name or name == "" then ConfigStatus:SetText("Pick a saved config first") return end
+        local ok = pcall(delfile, configFolder .. "/" .. name .. ".json")
+        listConfigs()
+        if ok then ConfigPick:Set(nil) end
+        ConfigStatus:SetText(ok and ("Deleted " .. name) or ("Could not delete " .. name))
+    end})
     listConfigs()
 
     local Menu = SettingsTab:AddSection("Menu", "Right")
@@ -20051,11 +22200,14 @@ local function buildMenu()
 end
 
 FARM.Debug.Enabled = FARM.Debug.Forced or SETTINGS.debugLog == true
-FARM.Crumb = {File = "DW/LastStep.txt", Length = 45, RoomLength = 25, TravelLength = 3, Limit = 180, Until = 0, On = false}
-FARM.Recover = {File = "DW/FarmAlive.txt", BlockFile = "DW/HybridBlock.txt", SameWithin = 10, Start = nil, Log = "DW/CrashRecovery.txt", CrashSteps = "DW/LastStep.crash.txt", Beat = 1, BeatAt = 0, MaxAge = 900, VmGap = 15, Hold = 3, HoldUntil = 0, CrumbFor = 90, CrumbUntil = 0, Pending = false, Alive = false}
+FARM.Crumb = {File = "DW/LastStep.txt", Length = 45, RoomLength = 25, TravelLength = 20, Trim = 100, Frames = 0, Limit = 180, Until = 0, On = false}
+FARM.Recover = {File = "DW/FarmAlive.txt", BlockFile = "DW/HybridBlock.txt", SameWithin = 10, Start = nil, Log = "DW/CrashRecovery.txt", CrashSteps = "DW/LastStep.crash.txt", Beat = 1, BeatAt = 0, MaxAge = 900, VmGap = 15, MatchaFile = "DW/Watchdog/matcha.txt", MatchaEvery = 2, MatchaAt = 0, Hold = 3, HoldUntil = 0, CrumbFor = 90, CrumbUntil = 0, Pending = false, Alive = false}
 pcall(FARM.recoverCheck)
+FARM.Logs = {File = "DW/LogServer.txt", Keep = 5, Rotate = {"DW/FarmDebug.txt", "DW/LastStep.txt", "DW/FreezeDump.txt"}}
+pcall(FARM.logRotate)
 FARM.LoadedAt = os.clock()
 FARM.Job = game.JobId
+pcall(WATCH.guardStart)
 if SETTINGS.traceLoading then
     FARM.Trace = {File = "DW/LoadTrace.txt", Start = os.clock(), Length = 45, Detail = 3, Gap = 0.3, Frames = 0, Freezes = 0, Sections = {}}
     UI.folder(CONFIG_FOLDER)
@@ -20071,35 +22223,100 @@ STAMINA.NextScan = GOLDEN.NextScan
 
 SETTINGS.aggressiveAutoFarm = false
 FARM.forceOffUntil = tick() + FARM.FORCE_OFF_WINDOW
-FARM.resumePending = FARM.consumeResume()
+FARM.resumePending = WDOG.consumeResume(FARM.consumeResume())
 pcall(UI.SetValue, FARM.TOGGLE_ID, false)
 
 ABILITY.startIconCache()
 FARM.trace("load finished, waiting for the first frame")
 
 local renderConnection
+
+function FARM.serverLeft(reason, message)
+    FARM.Gone = true
+    pcall(FARM.trace, reason .. ", stopping the script", true)
+    FARM.debugNote(reason .. ", stopping the script")
+    pcall(function() renderConnection:Disconnect() end)
+    _G.DW_CLEANUP = nil
+    KEYS.releaseAll()
+    pcall(mouse2release)
+    if SQUIRM.warnDrawing then pcall(function() SQUIRM.warnDrawing:Remove() end) end
+    pcall(WDOG.removeCountdown)
+    for _, entry in pairs(ABILITY.entries) do pcall(ABILITY.removeCard, entry) end
+    pcall(PLAYERS.cleanup)
+    for _, line in ipairs(FARM.banner and FARM.banner.lines or {}) do
+        pcall(function() line.drawing:Remove() end)
+    end
+    for key, visual in pairs(tracked) do
+        pcall(removeVisual, visual)
+        tracked[key] = nil
+    end
+    if FARM.Recover.Alive then
+        FARM.Recover.Alive = false
+        pcall(writefile, FARM.Recover.File, "")
+    end
+    pcall(function() VantaUI:Unload() end)
+
+    if type(notify) == "function" then pcall(notify, "Dandy's World", "Unloaded", 6) end
+end
+
+FARM.IDLE = {Every = 30, At = 0, Window = 1320, Slack = 15, ScanFrom = 0x1000, ScanTo = 0x1800, Noted = nil, Wrote = 0}
+
+function FARM.idleNote(text)
+    local I = FARM.IDLE
+    if I.Noted == text then return end
+    I.Noted = text
+    FARM.debugNote("anti-idle: " .. text)
+end
+
+function FARM.idleFind(address, clock)
+    local I = FARM.IDLE
+    for offset = I.ScanFrom, I.ScanTo, 8 do
+        if GOLDEN.idleFits(address, offset, clock) then return offset end
+    end
+end
+
+function FARM.antiIdle(now)
+    local I = FARM.IDLE
+    if not SETTINGS.antiIdle or now < I.At then return end
+    I.At = now + I.Every
+    if not VantaUI.MemoryAccess() then return FARM.idleNote("memory access is off, not running") end
+    pcall(function()
+        local address = LocalPlayer and tonumber(tostring(LocalPlayer.Address))
+        local engine = RENDER.engine()
+        if not address or not engine then return FARM.idleNote("no player or engine address yet") end
+        local clock = memory_read("double", engine + WATCH.ClockOffset)
+        local field = address + GOLDEN.Offsets.IdleInput
+        local last = memory_read("double", field)
+        if type(clock) ~= "number" or type(last) ~= "number" or clock ~= clock or last ~= last or clock <= 0 or clock > 1e7 then return FARM.idleNote("engine clock or last input unreadable, not writing") end
+        if last > clock + I.Slack or last < clock - I.Window then
+            local found = FARM.idleFind(address, clock)
+            if not found then return FARM.idleNote(string.format("last input %.1f at +0x%X does not fit the engine clock %.1f and no other spot fits, not writing", last, GOLDEN.Offsets.IdleInput, clock)) end
+            FARM.debugNote(string.format("anti-idle: last input moved +0x%X -> +0x%X after an update, saved", GOLDEN.Offsets.IdleInput, found))
+            GOLDEN.Offsets.IdleInput = found
+            GOLDEN.saveMap(false, true)
+            field = address + found
+            last = memory_read("double", field)
+        end
+        if clock - last < I.Every then return end
+        memory_write("double", field, clock)
+        I.Wrote = I.Wrote + 1
+        FARM.idleNote(string.format("on, last input was %.0f s ago, reset to the engine clock %.1f", clock - last, clock))
+    end)
+end
+
+function FARM.guardStop()
+    if FARM.Gone then return true end
+    local away = WATCH.guardCheck()
+    if not away then return false end
+    FARM.serverLeft("teleport seen (" .. away .. ")", "Teleport seen, the script stopped itself so Matcha does not freeze.")
+
+    return true
+end
+
 renderConnection = RunService.RenderStepped:Connect(function(deltaTime)
-    if FARM.Gone then return end
+    if FARM.guardStop() then return end
     if game.JobId ~= FARM.Job then
-        FARM.Gone = true
-        FARM.trace("server changed under the running script, stopping it", true)
-        FARM.debugNote("server changed under the running script, stopping it")
-        pcall(function() renderConnection:Disconnect() end)
-        _G.DW_CLEANUP = nil
-        KEYS.releaseAll()
-        pcall(mouse2release)
-        if SQUIRM.warnDrawing then pcall(function() SQUIRM.warnDrawing:Remove() end) end
-        for _, entry in pairs(ABILITY.entries) do pcall(ABILITY.removeCard, entry) end
-        pcall(PLAYERS.cleanup)
-        for _, line in ipairs(FARM.banner and FARM.banner.lines or {}) do
-            pcall(function() line.drawing:Remove() end)
-        end
-        for key, visual in pairs(tracked) do
-            pcall(removeVisual, visual)
-            tracked[key] = nil
-        end
-        pcall(function() VantaUI:Unload() end)
-        if type(notify) == "function" then pcall(notify, "Dandy's World", "The server changed, so the script stopped. Run it again.", 6) end
+        FARM.serverLeft("server changed under the running script", "The server changed, so the script stopped. Run it again.")
         return
     end
     local Profile = FARM.Debug
@@ -20146,7 +22363,16 @@ renderConnection = RunService.RenderStepped:Connect(function(deltaTime)
             pcall(appendfile, Crumb.File, "frame " .. UI.Frame .. " started\n")
         end
     else
-        Crumb.On = false
+        if Crumb.FloorMap ~= FARM.RUN.CoverMap then
+            Crumb.FloorMap = FARM.RUN.CoverMap
+            Crumb.FloorUntil = frameStart + Crumb.RoomLength
+        end
+        Crumb.On = (Crumb.TravelUntil ~= nil and frameStart < Crumb.TravelUntil) or FARM.RUN.phase == "waitFloor" or frameStart < (Crumb.FloorUntil or 0)
+        if Crumb.On then
+            Crumb.Frames = Crumb.Frames + 1
+            if Crumb.Frames % Crumb.Trim == 0 then pcall(writefile, Crumb.File, os.date("%H:%M:%S") .. " step log trimmed at frame " .. UI.Frame .. "\n") end
+            pcall(appendfile, Crumb.File, "frame " .. UI.Frame .. " started\n")
+        end
         if Profile.Enabled and Crumb.Map ~= FARM.RUN.CoverMap then
             Crumb.Map = FARM.RUN.CoverMap
             Crumb.Arm = true
@@ -20191,19 +22417,23 @@ renderConnection = RunService.RenderStepped:Connect(function(deltaTime)
     end
     section("ui/mastery")
 
+    if FARM.guardStop() then return end
+    local quiet = WATCH.quiet()
+    local espQuiet = quiet == "elevator"
     lastScan = lastScan + deltaTime
-    if lastScan >= SETTINGS.scanInterval then
+    if lastScan >= SETTINGS.scanInterval and not espQuiet then
         lastScan = 0
         scanVisuals()
     end
     section("scanVisuals")
 
-    if not doAutoSquirmEscape() then
+    if not quiet and not doAutoSquirmEscape() then
         doAutoSkillCheck()
     end
     section("skillcheck/squirm")
 
-    local drawing = robloxFocused()
+    if FARM.guardStop() then return end
+    local drawing = robloxFocused() and not espQuiet
     if drawing then
         drawAll(deltaTime)
     elseif not UI.DrawHidden then
@@ -20212,31 +22442,41 @@ renderConnection = RunService.RenderStepped:Connect(function(deltaTime)
     end
     UI.DrawHidden = not drawing
     section("drawAll")
-    ABILITY.update()
+    if not espQuiet then ABILITY.update() end
     section("ability")
     FARM.crumb("squirm warning")
-    SQUIRM.updateWarning()
+    if not quiet then SQUIRM.updateWarning() end
     FARM.crumb("players")
     if drawing then PLAYERS.update(tick()) end
     section("players")
+    if FARM.guardStop() then return end
     FARM.crumb("farm update")
     FARM.update(tick())
     section("farm")
+    if FARM.guardStop() then return end
     FARM.crumb("toon")
-    TOON.update(tick())
+    if not quiet then TOON.update(tick()) end
     FARM.crumb("hybrid")
     HYBRID.update(tick())
     FARM.crumb("report")
+    pcall(FARM.hitWatch, tick())
     REPORT.update(tick())
+    FARM.crumb("watchdog")
+    WDOG.update(tick())
+    FARM.crumb("anti idle")
+    if quiet ~= "elevator" then FARM.antiIdle(tick()) end
     section("toon/report")
     FARM.crumb("render")
     RENDER.update(tick())
-    FARM.crumb("golden prepare")
-    GOLDEN.prepare(tick())
-    FARM.crumb("golden update")
-    GOLDEN.update(tick())
-    FARM.crumb("stamina update")
-    STAMINA.update(tick())
+    if FARM.guardStop() then return end
+    if not quiet then
+        FARM.crumb("golden prepare")
+        GOLDEN.prepare(tick())
+        FARM.crumb("golden update")
+        GOLDEN.update(tick())
+        FARM.crumb("stamina update")
+        STAMINA.update(tick())
+    end
     FARM.crumb("setup first")
     FARM.setupFirst(tick())
     section("render/golden")
@@ -20273,13 +22513,17 @@ _G.DW_CLEANUP = function()
     end
 
     ABILITY.removePrompt()
+    pcall(WDOG.removeCountdown)
+    pcall(function()
+        writefile(WDOG.Status, table.concat({tostring(UI.clock()), PLACE_MODE, game.JobId, "0"}, "|"))
+    end)
     GOLDEN.closeRemapDialog()
     PLAYERS.cleanup()
     FARM.cleanup()
     RENDER.cleanup()
     GOLDEN.Stopped = true
     GOLDEN.restore()
-    SWIMMER.restore()
+    SWIMMER.Patches, SWIMMER.Ready = {}, false
     STAMINA.remove()
 
     for key, visual in pairs(tracked) do

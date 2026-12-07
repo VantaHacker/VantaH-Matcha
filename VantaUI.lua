@@ -1405,6 +1405,23 @@ function Library:OpenList(Owner)
 	local Items = Owner.Items
 	local Popup = {Owner = Owner, Draws = {Frame, Border, Track, Thumb}, Rows = {}, Offset = 0}
 	local count = math.min(#Items, maxRows)
+	local layer = Owner.Layer or 0
+	local function lift(Object, z)
+		pcall(function() Object.ZIndex = z + layer end)
+	end
+	lift(Frame, 20)
+	lift(Border, 24)
+	lift(Track, 22)
+	lift(Thumb, 23)
+	for i = 1, count do
+		local Row = Rows[i]
+		lift(Row.Back, 21)
+		lift(Row.Check, 22)
+		lift(Row.CheckBorder, 23)
+		lift(Row.Text, 23)
+		lift(Row.Number, 24)
+		lift(Row.Line, 22)
+	end
 	local scrollable = #Items > count
 	local maximum = #Items - count
 	for i = 1, count do Popup.Rows[i] = Rows[i] end
