@@ -128,6 +128,8 @@ local MONSTER_INFO = {
     BlotHand_R = { name = "Twisted Blot Hand", rarity = "Rare" },
     BlotHand_L = { name = "Twisted Blot Hand", rarity = "Rare" },
     BobetteMonster = { name = "Twisted Bobette", rarity = "Main Character" },
+    -- Christmas 2026: summoned when the Cheer meter hits 0 (stage "Giant"), hunts the BobetteNaughtyTarget player
+    BlueBobette = { name = "HM-001-EX-01", rarity = "Main Character" },
     BoxtenMonster = { name = "Twisted Boxten", rarity = "Common" },
     BrightneyMonster = { name = "Twisted Brightney", rarity = "Uncommon" },
     BrushaMonster = { name = "Twisted Brusha", rarity = "Common" },
@@ -194,6 +196,8 @@ table.sort(ALERT_ITEMS, function(a, b) return a.label < b.label end)
 for index, entry in ipairs(ALERT_ITEMS) do
     if entry.label == "Special" then
         table.insert(ALERT_ITEMS, index + 1, {key = "itemAlertDoors", items = {}, label = "Doors [Halloween]", use = "Collectible"})
+        -- tracer only: presents keep their Presents ESP colour and never pop an alert (no alertKey on the visual)
+        table.insert(ALERT_ITEMS, index + 2, {key = "itemAlertPresents", items = {}, label = "Presents [Christmas]", use = "Collectible"})
         break
     end
 end
@@ -210,6 +214,13 @@ for _, entry in ipairs(ALERT_ITEMS) do
     end
 end
 
+-- Christmas 2026 floor names. Added after the alert lists are built so they reuse the existing
+-- toggles: ChristmasToken (HolidayPickups) = the Special collectible, OrnamentCollectibleItem = Ornament (Event).
+ITEM_INFO.ChristmasToken = setmetatable({name = "Christmas Token"}, {__index = ITEM_INFO.CollectablePiece})
+ITEM_INFO.OrnamentCollectibleItem = ITEM_INFO.Ornament
+ALERT_BY_ITEM.ChristmasToken = ALERT_BY_ITEM.CollectablePiece
+ALERT_BY_ITEM.OrnamentCollectibleItem = ALERT_BY_ITEM.Ornament
+
 local SETTINGS = {
     enabled = true,
     maxDistance = 1500,
@@ -219,6 +230,7 @@ local SETTINGS = {
     showTapes = true,
     showSpecial = true,
     showDoors = true,
+    showPresents = true,
     showGenerators = true,
     showCompletedGenerators = false,
     showInUseGenerators = true,
@@ -352,6 +364,7 @@ local SETTINGS = {
     alertShelly = false,
     alertGourdy = false,
     alertBobette = false,
+    alertBlueBobette = true,
     alertBassie = false,
     itemAlertTracers = true,
     itemAlertTape = false,
@@ -368,6 +381,7 @@ local SETTINGS = {
     itemAlertEvent = true,
     itemAlertCollectablePiece = true,
     itemAlertDoors = false,
+    itemAlertPresents = true,
     webhooksEnabled = false,
     espKey = 0x4C,
     menuKey = 0xA1,
@@ -388,6 +402,7 @@ local COLORS = {
     Tapes = Color3.fromRGB(255, 255, 255),
     Special = Color3.fromRGB(255, 140, 0),
     Doors = Color3.fromRGB(255, 90, 20),
+    Presents = Color3.fromRGB(80, 230, 200),
     Generators = Color3.fromRGB(255, 220, 70),
     CompletedGenerator = Color3.fromRGB(120, 200, 255),
     InUseGenerator = Color3.fromRGB(255, 244, 170),
@@ -401,7 +416,7 @@ for key in pairs(SETTINGS) do
     if key ~= "aggressiveAutoFarm" and key ~= "resolveBudget" then table.insert(SAVED_KEYS, key) end
 end
 
-local SAVED_COLORS = { "Monsters", "Items", "ItemAlert", "ResearchCapsules", "Tapes", "Special", "Doors", "Generators", "CompletedGenerator", "InUseGenerator" }
+local SAVED_COLORS = { "Monsters", "Items", "ItemAlert", "ResearchCapsules", "Tapes", "Special", "Doors", "Presents", "Generators", "CompletedGenerator", "InUseGenerator" }
 
 local SAVE_DEBOUNCE = 1
 local configSnapshot = nil
@@ -413,6 +428,7 @@ local FOLDERS = {
     { key = "Generators", enabledKeys = { "showGenerators" } },
     { key = "HolidayPickups", enabledKeys = { "showSpecial" } },
     { key = "TrickOrTreatDoors", enabledKeys = { "showDoors" } },
+    { key = "Christmas26Presents", enabledKeys = { "showPresents" } },
 }
 
 FOLDERS.BLOT_ZONE_PREFIX = "BlotHandZone_"
@@ -426,6 +442,7 @@ local CATEGORY_ENABLED = {
     Tapes = "showTapes",
     Special = "showSpecial",
     Doors = "showDoors",
+    Presents = "showPresents",
     Generators = "showGenerators",
 }
 
@@ -437,8 +454,10 @@ local alertSeen = {}
 
 local ITEM_CATEGORIES = {
     ResearchCapsule = "ResearchCapsules",
+    Capsule = "ResearchCapsules", -- Christmas 2026 experiment capsule (HM-001-EX-01 = Christmas Bobette research)
     Tape = "Tapes",
     FakeCapsule = false,
+    LandingPuddle = false, -- decorative splash under each experiment capsule, harmless
 }
 
 
@@ -644,7 +663,11 @@ local ABILITY = {
         AstroMonster = 15,
         TwistedDessa = 20,
         TwistedDioda = 10,
+        BlueBobette = 6,
     },
+    -- Experimental Twisted Bobette (BobetteWeeks DEFAULTS): snowball every 6 s, stomp every 8 s (week 3+), x1.5 at stage 3
+    BOBETTE_MONSTER = "BlueBobette",
+    BOBETTE_COOLDOWN = {Snowball = 6, Stomp = 8, Stage3Scale = 1.5},
     DESSA_MONSTER = "TwistedDessa",
     DIODA_MONSTER = "TwistedDioda",
     DIODA_TELLS = {"DiodaBeamAim", "DiodaDropRingOuter", "DiodaBurstRing", "DiodaSweepRing"},
@@ -672,6 +695,7 @@ local ABILITY = {
         AstroMonster = 93539580280523,
         TwistedDessa = 136725604298212,
         TwistedDioda = 79649518967241,
+        BlueBobette = 72916537234115, -- ExperimentResearch HM-001-EX-01 icon (week 2 look: 100482020335962)
         DyleMonster = 124663838417904,
         GlistenMonster = 134527174295505,
     },
@@ -733,7 +757,7 @@ local LABEL_GAP = 18
 
 local lineScratch = {}
 
-local NO_RARITY_CATEGORIES = { Tapes = true, Special = true, Doors = true }
+local NO_RARITY_CATEGORIES = { Tapes = true, Special = true, Doors = true, Presents = true }
 
 local COMPLETION_TTL = 0.5
 
@@ -913,14 +937,14 @@ local FARM = {
         CollectDodgeGive = 0.3,
         CollectDodgeClose = 0.5,
         FrameTime = 0.016,
-        CoverSkip = {Generators = true, Monsters = true, Items = true, Waypoints = true, TriggerZones = true, SpawnPoints = true, MonsterSpawnPoints = true, GeneratorSpawnPoints = true, ItemSpawnPoints = true, GeneratorSpawnPointsCache = true, HolidayPickups = true, Puddles = true, Sounds = true, TrickOrTreatDoors = true},
+        CoverSkip = {Generators = true, Monsters = true, Items = true, Waypoints = true, TriggerZones = true, SpawnPoints = true, MonsterSpawnPoints = true, GeneratorSpawnPoints = true, ItemSpawnPoints = true, GeneratorSpawnPointsCache = true, HolidayPickups = true, Puddles = true, Sounds = true, TrickOrTreatDoors = true, Christmas26Presents = true},
         CoverBatch = 150,
         CoverBatchBudget = 0.006,
         CoverMappingFolder = "DW/Mappings",
         CoverMappingBundle = "DW/autofarmMappings.json",
         CoverMappingUrl = "https://raw.githubusercontent.com/VantaHacker/VantaH-Matcha/refs/heads/main/autofarmMappings.json",
         CoverMappingFormat = 2,
-        CoverMappingMinVersion = 7,
+        CoverMappingMinVersion = 8,
         CoverMappingRetry = 60,
         CoverBakeChunk = 40,
         CoverBakeTryEvery = 0.2,
@@ -979,8 +1003,8 @@ local FARM = {
         CoverWatchEvery = 3,
         CoverWatchTime = 90,
         CoverGrowth = 10,
-        KillRadius = {BassieMonster = 4, BlottMonster = 4, BobetteMonster = 4, GourdyMonster = 4, ShellyMonster = 4, SproutMonster = 4, VeeMonster = 4, GoobMonster = 3.5, ScrapsMonster = 3.5, GigiMonster = 5, PebbleMonster = 6.5, DandyMonster = 8.5, DyleMonster = 8.5, SquirmMonster = 5, TwistedDessa = 10, TwistedDioda = 10},
-        NO_RESEARCH = {TwistedDessa = true, TwistedDioda = true},
+        KillRadius = {BassieMonster = 4, BlottMonster = 4, BobetteMonster = 4, BlueBobette = 4, GourdyMonster = 4, ShellyMonster = 4, SproutMonster = 4, VeeMonster = 4, GoobMonster = 3.5, ScrapsMonster = 3.5, GigiMonster = 5, PebbleMonster = 6.5, DandyMonster = 8.5, DyleMonster = 8.5, SquirmMonster = 5, TwistedDessa = 10, TwistedDioda = 10},
+        NO_RESEARCH = {TwistedDessa = true, TwistedDioda = true, BlueBobette = true}, -- BlueBobette research = HM-001-EX-01 capsules, not proximity
         KillDefault = 3.33,
         CoverDepth = 1.5,
         CampTime = 4,
@@ -1547,7 +1571,7 @@ function UI.roster()
     Roster.At = now + 0.5
     local map = UI.map()
     local folder = map and map:FindFirstChild("Monsters")
-    Roster.Models = folder and folder:GetChildren() or {}
+    Roster.Models = FARM.monsterList(folder)
     Roster.Names, Roster.Holders, Roster.CheckFrame = {}, {}, UI.Frame
     for i, Model in ipairs(Roster.Models) do
         Roster.Names[Model.Name] = true
@@ -4482,6 +4506,20 @@ local function getBarnabyWorld()
         local viewport = UI.find("BarnabyViewport", function()
             local clientUi = playerGui:FindFirstChild("ClientUI")
             local window = clientUi and clientUi:FindFirstChild("GameWindow")
+            -- Christmas 2026 update: the machine Barnaby ScreenGui is cloned with an EMPTY name (was "ClientUI"),
+            -- so fall back to any PlayerGui ScreenGui holding GameWindow (throttled, this runs every frame while closed)
+            if not window then
+                local now = tick()
+                if now >= (UI.BarnabyScanAt or 0) then
+                    UI.BarnabyScanAt = now + 0.5
+                    for _, Gui in ipairs(playerGui:GetChildren()) do
+                        if Gui.ClassName == "ScreenGui" then
+                            window = Gui:FindFirstChild("GameWindow")
+                            if window then break end
+                        end
+                    end
+                end
+            end
             return window and window:FindFirstChild("ViewportFrame")
         end)
         return viewport and viewport:FindFirstChild("WorldModel")
@@ -4929,8 +4967,8 @@ function SWIMMER.patchCoinReach()
             local closure = memory_read("uintptr_t", tickSlot)
             local proto = GOLDEN.heap(closure) and GOLDEN.read(closure, "Proto")
             local base = GOLDEN.heap(proto) and GOLDEN.read(proto, "Constants")
-            local count = GOLDEN.heap(proto) and memory_read("int", proto + O.ConstantCount)
-            if base and base > 0x10000 and count and count > 0 and count < 128 then
+            local constants = GOLDEN.heap(proto) and memory_read("int", proto + O.ConstantCount)
+            if base and base > 0x10000 and constants and constants > 0 and constants < 128 then
                 local Names = GOLDEN.named(proto)
                 local Magnitude, X = Names["Magnitude"], Names["X"]
                 if Magnitude and X then
@@ -5060,11 +5098,16 @@ function STAMINA.findSend()
         local proto = GOLDEN.read(closure, "Proto")
         if GOLDEN.heap(proto) then
             local Names = GOLDEN.named(proto)
-            if Names["SPRINT: ON"] and Names["nextSeq"] and Names["start"] then
+            -- Christmas 2026 update: the "SPRINT: ON/OFF" label moved into a shared setSprintUI helper,
+            -- so sendStart is matched by shape (nextSeq + predictor.start + FireServer, no stop) instead.
+            local isSend = Names["nextSeq"] and Names["start"] and (Names["SPRINT: ON"] or not Names["stop"])
+                and (Names["FireServer"] or Names["GetFullName"])
+            if isSend then
                 if not Send then Send, SendProto = Names["FireServer"] or Names["GetFullName"], proto end
-            elseif Names["FireServer"] and Names["SPRINT: OFF"] and Names["nextSeq"] then
+            elseif Names["FireServer"] and Names["nextSeq"] then
                 Fire = Fire or Names["FireServer"].Pointer
             end
+            if Names["GetFullName"] and not isSend then Swap = Swap or Names["GetFullName"].Pointer end
             for _, child in ipairs(GOLDEN.children(proto)) do
                 local ChildNames = GOLDEN.named(child)
                 if ChildNames["GetFullName"] then Swap = Swap or ChildNames["GetFullName"].Pointer end
@@ -5229,6 +5272,191 @@ function STAMINA.update(now)
         pcall(STAMINA.apply)
     elseif not want and STAMINA.Applied then
         STAMINA.remove()
+    end
+end
+
+-- Christmas 2026 experiment research (HM-001-EX-01 = Experimental Twisted Bobette).
+-- The game never replicates the research percent, so the weekly cap is learned from what happens on pickup:
+-- LocalPlayer attr ExperimentCapsulesCollected gains an id -> a HUD.Toasts toast "X% HM-001-EX-01 Research Collected!".
+-- 0% / a limit-style toast / MissLimit pickups in a row with no research toast = capped until the event week changes.
+FARM.EXPERIMENT = {
+    File = "DW/Experiment.json", Id = "HM-001-EX-01", MaxGain = 5, CapsuleTimeout = 8, Poll = 0.5, NextPoll = 0, Window = 5, MissLimit = 2,
+    State = nil, Pending = nil, Seen = {}, Collected = nil, Holders = {},
+    LimitWords = {"limit", "max", "cap", "full", "already", "weekly", "no more", "come back"},
+}
+
+-- Display name for a farm target (status text only; target.name stays the model name, it is used as a key).
+function FARM.grabLabel(target)
+    if target.kind == "capsule" then
+        return target.name == "Capsule" and (FARM.EXPERIMENT.Id .. " Capsule") or "Research Capsule"
+    end
+    local info = ITEM_INFO[target.name]
+    return info and info.name or target.name
+end
+
+function FARM.experimentAttr(instance, name)
+    local E = FARM.EXPERIMENT
+    local ok, value = pcall(function()
+        local address = tonumber(tostring(instance.Address))
+        local Holder = E.Holders[name]
+        if not Holder or Holder.Address ~= address then
+            Holder = {Model = instance, Address = address}
+            E.Holders[name] = Holder
+        end
+        return FARM.attrRead(Holder, instance, name, Holder.Address)
+    end)
+    return ok and value or nil
+end
+
+function FARM.experimentState()
+    local E = FARM.EXPERIMENT
+    if not E.State then
+        local ok, data = pcall(function() return isfile(E.File) and HttpService:JSONDecode(readfile(E.File)) or nil end)
+        E.State = (ok and type(data) == "table") and data or {}
+        E.State.week = tonumber(E.State.week) or 0
+        E.State.gained = tonumber(E.State.gained) or 0
+        E.State.misses = tonumber(E.State.misses) or 0
+        E.State.capped = E.State.capped == true
+    end
+    return E.State
+end
+
+function FARM.experimentSave()
+    local E = FARM.EXPERIMENT
+    pcall(function() writefile(E.File, HttpService:JSONEncode(E.State)) end)
+end
+
+function FARM.experimentWeek()
+    local Info = Workspace:FindFirstChild("Info")
+    return Info and tonumber(FARM.experimentAttr(Info, "Christmas26BobetteWeek")) or nil
+end
+
+function FARM.experimentCapped()
+    local S = FARM.experimentState()
+    local week = FARM.EXPERIMENT.Week
+    return S.capped and (week == nil or week == S.week)
+end
+
+-- capped message seen live 2026-12-12: "25%/25%, Found all available research, for now."
+function FARM.experimentCapText(text)
+    local lower = text:lower()
+    if lower:find("available research", 1, true) then return true end
+    local have, cap = text:match("([%d%.]+)%%%s*/%s*([%d%.]+)%%")
+    have, cap = tonumber(have), tonumber(cap)
+    return have ~= nil and cap ~= nil and cap > 0 and have >= cap
+end
+
+-- a capsule the farm could not pick up (at the cap the capsule just stays): MissLimit of them = capped for the week
+function FARM.experimentFailed(reason)
+    local E, S = FARM.EXPERIMENT, FARM.experimentState()
+    S.misses = S.misses + 1
+    FARM.debugNote(string.format("%s capsule not picked up (%s), %d/%d", E.Id, reason, S.misses, E.MissLimit))
+    if S.misses >= E.MissLimit and not S.capped then
+        S.capped = true
+        FARM.debugNote("experiment research capped (capsules can not be picked up), skipping them until next week")
+    end
+    FARM.experimentSave()
+end
+
+-- ScreenGui.TextMessage is a permanent label (never destroyed), so it is safe to read every poll
+function FARM.experimentMessage()
+    local text
+    pcall(function()
+        local Gui = LocalPlayer.PlayerGui:FindFirstChild("ScreenGui")
+        local Label = Gui and Gui:FindFirstChild("TextMessage")
+        text = Label and Label.Text
+    end)
+    return type(text) == "string" and text or nil
+end
+
+function FARM.experimentToasts()
+    local List = {}
+    local Toasts
+    pcall(function()
+        Toasts = LocalPlayer.PlayerGui.HUD:FindFirstChild("Toasts")
+        for _, Toast in ipairs(Toasts and Toasts:GetChildren() or {}) do
+            if Toast.ClassName == "CanvasGroup" then
+                local Margin = Toast:FindFirstChild("Margin")
+                local Label = Margin and Margin:FindFirstChild("Label")
+                local text = Label and Label.Text
+                if type(text) == "string" and text ~= "" then List[#List + 1] = text end
+            end
+        end
+    end)
+    return List
+end
+
+function FARM.experimentUpdate(now)
+    local E = FARM.EXPERIMENT
+    if now < E.NextPoll then return end
+    E.NextPoll = now + E.Poll
+    local S = FARM.experimentState()
+
+    local week = FARM.experimentWeek()
+    if week then
+        E.Week = week
+        if week ~= S.week then
+            if S.week ~= 0 then FARM.debugNote(string.format("experiment week %d -> %d, research cap reset", S.week, week)) end
+            S.week, S.capped, S.gained, S.misses = week, false, 0, 0
+            FARM.experimentSave()
+        end
+    end
+
+    local collected = FARM.experimentAttr(LocalPlayer, "ExperimentCapsulesCollected")
+    if type(collected) == "string" then
+        local count = select(2, collected:gsub(",%d+", ""))
+        if E.Collected and count > E.Collected then E.Pending = {At = now} end
+        E.Collected = count
+    else
+        E.Collected = 0 -- new floor / not collected yet
+    end
+
+    -- toasts are created/destroyed all the time; reading one mid-destroy can hang Matcha's safe read
+    -- (VirtualQueryEx loop, 2026-12-12 freeze), so only look at them right after a capsule pickup
+    local Texts = E.Pending and FARM.experimentToasts() or {}
+    local message = FARM.experimentMessage()
+    if message then Texts[#Texts + 1] = message end
+    for _, text in ipairs(Texts) do
+        local last = E.Seen[text]
+        E.Seen[text] = now
+        if (not last or now - last > 3) and FARM.experimentCapText(text) then
+            if not S.capped then FARM.debugNote("experiment research capped (message: " .. text .. ")") end
+            S.capped, E.Pending = true, nil
+            FARM.experimentSave()
+        elseif not last or now - last > 3 then
+            local lower = text:lower()
+            if text:find(E.Id, 1, true) or (lower:find("research") and lower:find("experiment")) then
+                local percent = tonumber(text:match("([%d%.]+)%%"))
+                local limited = false
+                for _, word in ipairs(E.LimitWords) do
+                    if lower:find(word, 1, true) then limited = true break end
+                end
+                -- one capsule gives 2.5-5%; at the cap the toast shows the capped total instead (e.g. 25%)
+                if limited or percent == 0 or (percent and percent > E.MaxGain) then
+                    S.capped = true
+                    FARM.debugNote("experiment research capped (toast: " .. text .. ")")
+                elseif percent then
+                    S.gained, S.misses, S.capped = S.gained + percent, 0, false
+                    FARM.debugNote(string.format("experiment research +%s%% (this week %.1f%%)", tostring(percent), S.gained))
+                end
+                E.Pending = nil
+                FARM.experimentSave()
+            end
+        end
+    end
+    for text, at in pairs(E.Seen) do
+        if now - at > 30 then E.Seen[text] = nil end
+    end
+
+    if E.Pending and now - E.Pending.At > E.Window then
+        E.Pending = nil
+        S.misses = S.misses + 1
+        FARM.debugNote(string.format("experiment capsule picked up, no research toast (%d/%d)", S.misses, E.MissLimit))
+        if S.misses >= E.MissLimit and not S.capped then
+            S.capped = true
+            FARM.debugNote("experiment research capped (no research from the last pickups)")
+        end
+        FARM.experimentSave()
     end
 end
 
@@ -5806,6 +6034,7 @@ local function getVisualColor(visual)
 end
 
 local function researchCapsuleMonster(item)
+    if item.Name == "Capsule" then return "BlueBobette" end
     local prompt = item:FindFirstChild("Prompt")
     local holder = prompt and prompt:FindFirstChild("Monster")
     return holder and STRINGS.clean(STRINGS.read(holder)) or nil
@@ -5857,6 +6086,8 @@ local function getVisualName(visual)
             end
         elseif visual.category == "Doors" then
             name = DOOR_INFO.name
+        elseif visual.category == "Presents" then
+            name = name == "Christmas26GiftTree" and "Gift Tree" or "Present"
         elseif visual.category == "Monsters" then
             local info = MONSTER_INFO[name]
             if info then
@@ -6025,6 +6256,7 @@ end
 local function categoryForChild(folderKey, child)
     if folderKey == "HolidayPickups" then return "Special" end
     if folderKey == "TrickOrTreatDoors" then return not doorUsed(child) and "Doors" or nil end
+    if folderKey == "Christmas26Presents" then return "Presents" end
     if folderKey == "Items" then
         local special = ITEM_CATEGORIES[child.Name]
         if special == false then
@@ -6082,7 +6314,7 @@ local function scanVisuals()
                     if key == "Monsters" then
                         local models = {}
                         for _, child in ipairs(children) do
-                            if not FARM.NOT_MONSTERS[child.Name] then models[#models + 1] = child end
+                            if not FARM.notMonster(child.Name) then models[#models + 1] = child end
                         end
                         children = models
                         for _, child in ipairs(children) do
@@ -6369,6 +6601,26 @@ function ABILITY.poll(entry, now)
             entry.readyAt = now + entry.cooldown
         end
         entry.tellKey = key
+        return
+    end
+
+    if entry.name == ABILITY.BOBETTE_MONSTER then
+        local T = FARM.twisted(model)
+        if not T then return end
+        local C = ABILITY.BOBETTE_COOLDOWN
+        local scale = (tonumber(FARM.twistedAttr(T, "BobetteForm")) or 1) >= 3 and C.Stage3Scale or 1
+        local snow, stomp = FARM.twistedAttr(T, "SnowballStart"), FARM.twistedAttr(T, "StompStart")
+        -- the value already there when the card appears is an old attack, only a change starts the timer
+        if entry.seenAttacks then
+            if snow ~= nil and snow ~= entry.snowStart then
+                entry.cooldown = C.Snowball * scale
+                entry.readyAt = now + entry.cooldown
+            elseif stomp ~= nil and stomp ~= entry.stompStart then
+                entry.cooldown = C.Stomp * scale
+                entry.readyAt = now + entry.cooldown
+            end
+        end
+        entry.seenAttacks, entry.snowStart, entry.stompStart = true, snow, stomp
         return
     end
 
@@ -9618,7 +9870,7 @@ function FARM.floorLimitTwisted()
     local Monsters = Map and Map:FindFirstChild("Monsters")
     local seen = false
     if Monsters then
-        for _, Monster in ipairs(Monsters:GetChildren()) do
+        for _, Monster in ipairs(FARM.monsterList(Monsters)) do
             local Info = MONSTER_INFO[Monster.Name]
             local lethal = skipLethal and Info ~= nil and Info.rarity == "Lethal"
             if not lethal and not FARM.runPassive(Monster) then
@@ -10032,7 +10284,7 @@ FARM.SLOT_HIT = {LethalRange = 60, Timeout = 25, Block = 30, BlockUntil = 0}
 function FARM.lethalNear(root, range)
     local map = UI.map()
     local monsters = map and map:FindFirstChild("Monsters")
-    for _, monster in ipairs(monsters and monsters:GetChildren() or {}) do
+    for _, monster in ipairs(FARM.monsterList(monsters)) do
         if FARM.runDangerous(monster) then
             local T = FARM.twisted(monster)
             local ok, position = pcall(function() return T.Part.Position end)
@@ -10619,6 +10871,17 @@ function FARM.runSpecialPart(Model)
         local name = Child.ClassName
         if name == "MeshPart" or name == "Part" or name == "UnionOperation" then return Child end
     end
+    -- Christmas 2026 ChristmasToken keeps its parts one level down (TapeHolder.Core)
+    for _, Child in ipairs(Model:GetChildren()) do
+        if Child.ClassName == "Model" then
+            local Core = Child:FindFirstChild("Core")
+            if Core then return Core end
+            for _, Inner in ipairs(Child:GetChildren()) do
+                local name = Inner.ClassName
+                if name == "MeshPart" or name == "Part" or name == "UnionOperation" then return Inner end
+            end
+        end
+    end
     return nil
 end
 
@@ -10695,6 +10958,8 @@ function FARM.runCollectTarget(root, character, itemsOnly)
             kind = "item"
         elseif info and info.event and not itemsOnly and SETTINGS.farmEventItems then
             kind = "event"
+        elseif model.Name == "Capsule" and not itemsOnly and (SETTINGS.farmCapsules or SETTINGS.farmCapsulesResearch or masteryCapsules) and not FARM.experimentCapped() then
+            kind = "capsule"
         elseif model.Name == "ResearchCapsule" and not itemsOnly and (SETTINGS.farmCapsules or masteryCapsules or (SETTINGS.farmCapsulesResearch and FARM.capsuleForResearch(model))) then
             kind = "capsule"
         end
@@ -11158,7 +11423,7 @@ function FARM.runThreat(root, ignore)
 
     local myName = LocalPlayer.Name
     local research = SETTINGS.farmResearchTwisteds or FARM.MASTERY.researchMode()
-    for _, monster in ipairs(monsters:GetChildren()) do
+    for _, monster in ipairs(FARM.monsterList(monsters)) do
         local wasPanic, wasSeen, wasChasing = panic, seen, chasing
         panic, seen, chasing = false, false, false
         local T = FARM.twisted(monster)
@@ -11488,7 +11753,56 @@ function FARM.runHazards(now)
     for _, Puddle in ipairs(map and FARM.runIchorPuddles(map) or {}) do
         list[#list + 1] = Puddle
     end
+    for _, Snow in ipairs(Roster.Names[FARM.SNOWBALL.Monster] and FARM.runSnowballs(now) or {}) do
+        list[#list + 1] = Snow
+    end
     R.sprouts = list
+    return list
+end
+
+-- Christmas 2026 Experimental Twisted Bobette (BlueBobette): while she chases you she stops and throws a snowball
+-- (1 heart, slow, smashes a prop). The server writes the throw on her model: SnowballStart/Lock/Release/Land
+-- (server time, Land ~1.6 s after Start), SnowballRadius (5) and SnowballTarget (landing point; Matcha memory reads
+-- give {x, y, z} strings, GetAttribute {x, y, z} numbers). Matcha has no GetServerTimeNow, so a throw is timed from
+-- the moment a NEW SnowballStart is seen, for (Land - Start) seconds.
+FARM.SNOWBALL = {Monster = "BlueBobette", Range = 70, Margin = 1.5, Extra = 0.3, Seen = {}}
+
+function FARM.snowballPoint(value)
+    if typeof(value) == "Vector3" then return value end
+    if type(value) ~= "table" then return nil end
+    local x = tonumber(value.x or value.X)
+    local y = tonumber(value.y or value.Y)
+    local z = tonumber(value.z or value.Z)
+    return x and y and z and Vector3.new(x, y, z) or nil
+end
+
+function FARM.runSnowballs(now)
+    local S = FARM.SNOWBALL
+    local list = {}
+    for _, Monster in ipairs(UI.roster().Models) do
+        if Monster.Name == S.Monster then
+            local T = FARM.twisted(Monster)
+            local start = T and tonumber(FARM.twistedAttr(T, "SnowballStart"))
+            local key = tostring(T and T.Address or Monster)
+            local Seen = S.Seen[key]
+            if start and (not Seen or Seen.Start ~= start) then
+                local land = tonumber(FARM.twistedAttr(T, "SnowballLand"))
+                local fresh = Seen ~= nil -- the value already there when DW first looks is an old throw
+                Seen = {Start = start, Until = fresh and land and land > start and now + (land - start) + S.Extra or 0}
+                S.Seen[key] = Seen
+                if fresh then
+                    Seen.Point = FARM.snowballPoint(FARM.twistedAttr(T, "SnowballTarget"))
+                    Seen.Range = (tonumber(FARM.twistedAttr(T, "SnowballRadius")) or 5) + S.Margin
+                    if Seen.Point then FARM.debugNote(string.format("Bobette snowball incoming at (%.1f, %.1f, %.1f), lands in %.1f s", Seen.Point.X, Seen.Point.Y, Seen.Point.Z, Seen.Until - now)) end
+                end
+            elseif not start and not Seen then
+                S.Seen[key] = {Start = false, Until = 0}
+            end
+            if Seen and Seen.Point and now < Seen.Until then
+                list[#list + 1] = {position = Seen.Point, range = Seen.Range, Snowball = true}
+            end
+        end
+    end
     return list
 end
 
@@ -11881,7 +12195,7 @@ end
 
 function FARM.runRodgerAt(monsters, position)
     local R = FARM.RUN
-    for _, monster in ipairs(monsters:GetChildren()) do
+    for _, monster in ipairs(FARM.monsterList(monsters)) do
         if monster.Name == "RodgerMonster" then
             local part = monster:FindFirstChild("HumanoidRootPart") or monster:FindFirstChild("RootPart")
             local ok, spot = pcall(function()
@@ -11951,7 +12265,7 @@ function FARM.runResearchTarget(root)
         end
     end
 
-    for _, monster in ipairs(monsters:GetChildren()) do
+    for _, monster in ipairs(FARM.monsterList(monsters)) do
         local key = FARM.runKey(monster)
         if key and monster.Name == "RodgerMonster" and FARM.runSawYou(monster) then
             R.researched[key] = true
@@ -12635,7 +12949,21 @@ function FARM.coverEntryData(cf, size, shape, name)
 end
 
 FARM.BREAKERS = {TwistedDessa = true, TwistedDioda = true}
-FARM.NOT_MONSTERS = {LethalSoundAnchor = true, DessaThrowRing = true, DessaThrowRingFill = true}
+FARM.NOT_MONSTERS = {LethalSoundAnchor = true, DessaThrowRing = true, DessaThrowRingFill = true, BobetteSound = true}
+
+-- Monsters also holds attack/sound helpers (Dessa rings, Experimental Bobette's BobetteSound...): not twisteds
+function FARM.notMonster(name)
+    name = tostring(name)
+    return FARM.NOT_MONSTERS[name] == true or (name ~= "BobetteMonster" and name:sub(1, 7) == "Bobette")
+end
+
+function FARM.monsterList(folder)
+    local List = {}
+    for _, Child in ipairs(folder and folder:GetChildren() or {}) do
+        if not FARM.notMonster(Child.Name) then List[#List + 1] = Child end
+    end
+    return List
+end
 
 function FARM.breakerPresent()
     local R = FARM.RUN
@@ -12808,7 +13136,7 @@ function FARM.lethalBreakerPresent()
     local Room = UI.map()
     local Monsters = Room and Room:FindFirstChild("Monsters")
     local found = false
-    for _, Monster in ipairs(Monsters and Monsters:GetChildren() or {}) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         local info = MONSTER_INFO[Monster.Name]
         if not FARM.PROP_SAFE_LETHALS[Monster.Name] and (FARM.BREAKERS[Monster.Name] or (not FARM.IGNORED_TWISTEDS[Monster.Name] and info ~= nil and info.rarity == "Lethal")) then found = true break end
     end
@@ -12825,7 +13153,7 @@ function FARM.propBreakerNear(p)
     local Monsters = Room and Room:FindFirstChild("Monsters")
     if not Monsters then return nil end
     local best
-    for _, Monster in ipairs(Monsters:GetChildren()) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         local info = MONSTER_INFO[Monster.Name]
         if not FARM.PROP_SAFE_LETHALS[Monster.Name] and (FARM.BREAKERS[Monster.Name] or (not FARM.IGNORED_TWISTEDS[Monster.Name] and info ~= nil and info.rarity == "Lethal")) then
             local T = FARM.twisted(Monster)
@@ -12836,6 +13164,16 @@ function FARM.propBreakerNear(p)
                 local distance = FARM.flatDistance(p, position)
                 if distance < kill + (targeting and F.Targeted or F.Near) and (not best or distance < best.Distance) then
                     best = {Position = position, Distance = distance, Targeting = targeting, Label = FARM.twistedLabel(Monster.Name)}
+                end
+            end
+        elseif Monster.Name == FARM.SNOWBALL.Monster and FARM.runSawYou(Monster) then
+            -- she only throws (and smashes the prop you hide behind) while she sees you, from up to Range studs
+            local T = FARM.twisted(Monster)
+            local ok, position = pcall(function() return T.Part.Position end)
+            if ok and position then
+                local distance = FARM.flatDistance(p, position)
+                if distance <= FARM.SNOWBALL.Range and (not best or distance < best.Distance) then
+                    best = {Position = position, Distance = distance, Targeting = true, Label = FARM.twistedLabel(Monster.Name)}
                 end
             end
         end
@@ -13905,7 +14243,7 @@ function FARM.runCoverThreats(root, everywhere)
     local Threats = {}
     if not Monsters then return Threats end
     local p = root.Position
-    for _, Monster in ipairs(Monsters:GetChildren()) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         local name = Monster.Name
         if not R.IGNORE_BODY[name] then
             local T = FARM.twisted(Monster)
@@ -14167,7 +14505,7 @@ FARM.PANIC_TP = {Every = 0.5, At = 0, Waiting = nil, Done = nil}
 function FARM.chasingTwisted()
     local Room = UI.map()
     local Monsters = Room and Room:FindFirstChild("Monsters")
-    for _, Monster in ipairs(Monsters and Monsters:GetChildren() or {}) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         if not FARM.RUN.IGNORE_BODY[Monster.Name] and not FARM.runPassive(Monster, true) then
             local T = FARM.twisted(Monster)
             if T and FARM.twistedTarget(T) == LocalPlayer.Name then return FARM.twistedLabel(Monster.Name) end
@@ -14871,7 +15209,7 @@ function FARM.hitReport(root, p)
     local Likely = {}
     local Checks = {}
     local Monsters = Room and Room:FindFirstChild("Monsters")
-    for _, Monster in ipairs(Monsters and Monsters:GetChildren() or {}) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         local name = Monster.Name
         local Body = Monster:FindFirstChild("HumanoidRootPart")
         local okBody, position = pcall(function() return Body.Position end)
@@ -15011,7 +15349,7 @@ function FARM.runNearestTwisted(root, skipLethal)
     end
 
     local bestMonster, bestPart, bestDistance
-    for _, monster in ipairs(monsters:GetChildren()) do
+    for _, monster in ipairs(FARM.monsterList(monsters)) do
         local info = MONSTER_INFO[monster.Name]
         local lethal = skipLethal and info ~= nil and info.rarity == "Lethal"
         if not FARM.runPassive(monster) and not lethal then
@@ -16106,7 +16444,7 @@ end
 function FARM.cageMarkCheck(Monsters, State)
     local C = FARM.CAGE
     local Lit = {}
-    for _, Monster in ipairs(Monsters:GetChildren()) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         if Monster:FindFirstChild("TargetHighlight") then table.insert(Lit, FARM.twistedLabel(Monster.Name)) end
     end
     local key = tostring(State.Wanted) .. "|" .. table.concat(Lit, ",")
@@ -16165,7 +16503,7 @@ function FARM.runCage(now, root, camera)
     if not SETTINGS.farmCages or PLACE_MODE ~= "main" then return false end
     if R.phase ~= "pick" and R.phase ~= "cage" then return false end
     if FARM.runHazardNear(root.Position, now, nil, false) then
-        if R.phase == "cage" then FARM.debugNote("cage lure: hazard near (tendril, Rodger, pumpkin or ichor puddle), handing over to the hazard flee") end
+        if R.phase == "cage" then FARM.debugNote("cage lure: hazard near (tendril, Rodger, pumpkin, ichor puddle or snowball), handing over to the hazard flee") end
         return false
     end
     if FARM.elevatorReopened() then
@@ -16219,11 +16557,11 @@ function FARM.runCage(now, root, camera)
     local aura = SETTINGS.farmAvoidAura or R.AvoidMargin
     local List, wantedFloor, byName = {}, State.Wanted ~= nil, false
     if State.Wanted then
-        for _, Monster in ipairs(Monsters:GetChildren()) do
+        for _, Monster in ipairs(FARM.monsterList(Monsters)) do
             if FARM.twistedLabel(Monster.Name) == State.Wanted then byName = true end
         end
     end
-    for _, Monster in ipairs(Monsters:GetChildren()) do
+    for _, Monster in ipairs(FARM.monsterList(Monsters)) do
         local wanted = FARM.cageWanted(Monster, State, byName)
         if (C.Caged and C.Caged[Monster.Name]) and not wanted then
         elseif wanted or (not R.IGNORE_BODY[Monster.Name] and not FARM.runPassive(Monster, true)) then
@@ -16475,7 +16813,7 @@ function FARM.kiteHunter(root, any)
     local Names = FARM.KITE.Twisteds
     if any then
         Names = {}
-        for _, Child in ipairs(Monsters:GetChildren()) do Names[Child.Name] = true end
+        for _, Child in ipairs(FARM.monsterList(Monsters)) do Names[Child.Name] = true end
     end
     for name in pairs(Names) do
         local Monster = Monsters:FindFirstChild(name)
@@ -16973,11 +17311,11 @@ function FARM.runElevatorOpeningWait(now, root, camera)
     end
     if FARM.runHazardNear(root.Position, now, nil, false) then
         W.Spot = nil
-        FARM.debugNote("elevator opening: hazard near (tendril, Rodger, pumpkin or ichor puddle), moving away")
+        FARM.debugNote("elevator opening: hazard near (tendril, Rodger, pumpkin, ichor puddle or snowball), moving away")
         R.current, R.collect, R.research = nil, nil, nil
         R.fleeY = root.Position.Y
         R.phase = "flee"
-        FARM.setStatus("Hazard near (tendril, Rodger, pumpkin or ichor puddle), moving away")
+        FARM.setStatus("Hazard near (tendril, Rodger, pumpkin, ichor puddle or snowball), moving away")
         return true
     end
     if not W.Spot or now >= W.PickAt then
@@ -18122,7 +18460,7 @@ function FARM.runUpdate(now)
             R.research = nil
             R.fleeY = root.Position.Y
             R.phase = "flee"
-            FARM.setStatus("Hazard near (tendril, Rodger, pumpkin or ichor puddle), moving away")
+            FARM.setStatus("Hazard near (tendril, Rodger, pumpkin, ichor puddle or snowball), moving away")
             return
         end
     end
@@ -18792,7 +19130,7 @@ function FARM.runUpdate(now)
                 FARM.runTravelTo(root, grab.prompt.Position, grab.prompt.Position.Y + R.COLLECT_Y)
             end
             R.phase = "tween"
-            FARM.setStatus("Moving to " .. (grab.kind == "capsule" and "Research Capsule" or grab.name))
+            FARM.setStatus("Moving to " .. FARM.grabLabel(grab))
             return
         end
 
@@ -19447,6 +19785,17 @@ function FARM.runUpdate(now)
             return
         end
 
+        if target and target.kind == "capsule" and target.name == "Capsule" then
+            target.Since = target.Since or now
+            if now - target.Since > FARM.EXPERIMENT.CapsuleTimeout then
+                FARM.experimentFailed(string.format("timeout %.0f s", now - target.Since))
+                R.skip[target.spot] = true
+                R.collect = nil
+                R.phase = "pick"
+                return
+            end
+        end
+
         if target and target.kind == "door" and doorUsed(target.model) then
             FARM.debugNote(string.format("trick or treat door used after %d tries", R.collectTries))
             R.skip[target.spot] = true
@@ -19506,12 +19855,12 @@ function FARM.runUpdate(now)
                         FARM.debugNote(string.format("collect dodge gave up: %s at %.1f studs (started at %.1f), diving", Threat.Name, distance, Dodge.Distance))
                         R.CollectDodging = nil
                         R.collect = nil
-                        FARM.runDive(root, now, string.format("%s closing in near %s, diving", Threat.Name, target.kind == "capsule" and "Research Capsule" or target.name))
+                        FARM.runDive(root, now, string.format("%s closing in near %s, diving", Threat.Name, FARM.grabLabel(target)))
                         return
                     end
                     local away = distance > 0.01 and Vector3.new(dx / distance, 0, dz / distance) or Vector3.new(1, 0, 0)
                     FARM.setRootPosition(root, p + FARM.runSteer(root, away, now) * FARM.stepLength(now))
-                    FARM.setStatus(string.format("Dodging %s near %s", Threat.Name, target.kind == "capsule" and "Research Capsule" or target.name))
+                    FARM.setStatus(string.format("Dodging %s near %s", Threat.Name, FARM.grabLabel(target)))
                     return
                 end
             end
@@ -19528,7 +19877,7 @@ function FARM.runUpdate(now)
                         local step = math.min(flat - 1.5, FARM.stepLength(now))
                         FARM.setRootPosition(root, root.Position + direction * step)
                     end
-                    FARM.setStatus("Aiming at " .. target.name)
+                    FARM.setStatus("Aiming at " .. FARM.grabLabel(target))
                     return
                 end
                 R.skip[target.spot] = true
@@ -19560,6 +19909,7 @@ function FARM.runUpdate(now)
                 end
             end
             if R.collectTries >= R.COLLECT_TRIES then
+                if target.kind == "capsule" and target.name == "Capsule" then FARM.experimentFailed(R.collectTries .. " tries") end
                 R.skip[target.spot] = true
                 R.collect = nil
                 R.phase = "pick"
@@ -19583,7 +19933,7 @@ function FARM.runUpdate(now)
             end
             R.collectTries = R.collectTries + 1
             R.at = now + R.COLLECT_RETRY
-            FARM.setStatus((target.kind == "buy" and "Buying " or (target.kind == "door" and "Opening " or (target.kind == "jailbreak" and "Freeing " or "Collecting "))) .. (target.kind == "capsule" and "Research Capsule" or target.name))
+            FARM.setStatus((target.kind == "buy" and "Buying " or (target.kind == "door" and "Opening " or (target.kind == "jailbreak" and "Freeing " or "Collecting "))) .. FARM.grabLabel(target))
         end
         return
     end
@@ -19982,6 +20332,10 @@ local function drawVisual(visual, cameraPosition, tracerFrom)
         else
             tracerOn = SETTINGS.alertTracers
         end
+    end
+    -- Christmas presents: own tracer in the Presents ESP colour (no alert recolour); the Gift Tree gets none
+    if not tracerOn and SETTINGS.itemAlertTracers and SETTINGS.itemAlertPresents and visual.category == "Presents" and visual.baseName ~= "Gift Tree" then
+        tracerOn = true
     end
 
     if tracerOn then
@@ -21472,6 +21826,8 @@ local function buildMenu()
     picker(Filters, "dw_visuals_special_color", "Special Collectibles Color", "Special")
     toggle(Filters, "dw_visuals_doors", "Doors [Halloween]", "showDoors")
     picker(Filters, "dw_visuals_doors_color", "Doors [Halloween] Color", "Doors")
+    toggle(Filters, "dw_visuals_presents", "Presents + Gift Tree [Christmas]", "showPresents")
+    picker(Filters, "dw_visuals_presents_color", "Presents [Christmas] Color", "Presents")
     toggle(Filters, "dw_visuals_generators", "Ichor Extractors", "showGenerators")
     picker(Filters, "dw_visuals_generators_color", "Ichor Extractors Color", "Generators")
     toggle(Filters, "dw_visuals_show_done_generators", "Show Done Extractors", "showCompletedGenerators")
@@ -22476,6 +22832,8 @@ renderConnection = RunService.RenderStepped:Connect(function(deltaTime)
         GOLDEN.update(tick())
         FARM.crumb("stamina update")
         STAMINA.update(tick())
+        FARM.crumb("experiment update")
+        pcall(FARM.experimentUpdate, tick())
     end
     FARM.crumb("setup first")
     FARM.setupFirst(tick())
